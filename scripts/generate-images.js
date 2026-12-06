@@ -37,7 +37,7 @@ const ogCard = page(`
   <ul>
     <li>22 cancer types</li><li>New FDA approvals</li><li>Recruiting trials</li><li>Latest research</li>
   </ul>
-  <p class="foot"><b>NCI · FDA · WHO · PubMed · ClinicalTrials.gov</b><span>charles2ke.github.io/beat-it</span></p>
+  <p class="foot"><b>NCI · FDA · WHO · PubMed · ClinicalTrials.gov</b><span>charles2ke.github.io/Beat-It</span></p>
 </div>`, `
 .card { position: relative; overflow: hidden; width: 1200px; height: 630px; padding: 64px 72px; color: #fff;
   background: radial-gradient(60% 90% at 0% 0%, rgb(255 64 129 / .42), transparent 62%),

@@ -241,7 +241,7 @@ test("share uses the share sheet when available, otherwise copies the page link"
     Object.defineProperty(navigator, "share", { configurable: true, get: () => (window.__noShare ? undefined : share) });
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text) => { window.__copied.push(text); } } });
   });
-  const url = "https://charles2ke.github.io/beat-it/type/lung/";
+  const url = "https://charles2ke.github.io/Beat-It/type/lung/";
   await page.goto("/type/lung/");
   const button = page.locator('button[data-action="share"]');
   await expect(button).toHaveAccessibleName("Share");
@@ -284,15 +284,15 @@ test("FDA approval feeds are linked on the page and advertised to feed readers",
   await page.clock.setFixedTime(new Date("2026-10-12T12:00:00Z")); // so "What's new" has recent approvals
   await page.goto("/");
   await expect(page.locator("#whats-new").getByRole("link", { name: "RSS feed" })).toHaveAttribute("href", "feed.xml");
-  await expect(page.locator('link[rel="alternate"][type="application/atom+xml"]')).toHaveAttribute("href", "https://charles2ke.github.io/beat-it/feed.xml");
+  await expect(page.locator('link[rel="alternate"][type="application/atom+xml"]')).toHaveAttribute("href", "https://charles2ke.github.io/Beat-It/feed.xml");
 
   await page.goto("/type/lung/");
   await expect(page.locator("#approvals").getByRole("link", { name: "RSS feed" })).toHaveAttribute("href", "type/lung/feed.xml");
   const typeFeed = page.locator('link[rel="alternate"][data-feed="type"]');
-  await expect(typeFeed).toHaveAttribute("href", "https://charles2ke.github.io/beat-it/type/lung/feed.xml");
+  await expect(typeFeed).toHaveAttribute("href", "https://charles2ke.github.io/Beat-It/type/lung/feed.xml");
   await expect(typeFeed).toHaveAttribute("title", "Lung cancer – new FDA approvals | Beat It");
   await page.locator("#type-nav").getByRole("link", { name: "Breast" }).click();
-  await expect(typeFeed).toHaveAttribute("href", "https://charles2ke.github.io/beat-it/type/breast/feed.xml");
+  await expect(typeFeed).toHaveAttribute("href", "https://charles2ke.github.io/Beat-It/type/breast/feed.xml");
   await page.getByRole("link", { name: "Beat It home" }).click();
   await expect(typeFeed).toHaveCount(0);
 });
@@ -397,7 +397,7 @@ test("legacy hash links redirect and browser history works", async ({ page }) =>
 test("pages have search-friendly titles, canonical URLs and structured data", async ({ page }) => {
   await page.goto("/type/lung/");
   await expect(page).toHaveTitle("Lung cancer: symptoms, treatment, medicines & latest research | Beat It");
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://charles2ke.github.io/beat-it/type/lung/");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://charles2ke.github.io/Beat-It/type/lung/");
   const ld = JSON.parse(await page.locator("#ld-json").textContent() || "{}");
   const kinds = (ld["@graph"] || []).map((n) => n["@type"]);
   expect(kinds).toEqual(expect.arrayContaining(["MedicalWebPage", "MedicalCondition", "BreadcrumbList"]));
