@@ -69,7 +69,7 @@ test("Atom feeds of new FDA approvals are valid and linked from the pages", asyn
         complete: entries.every((e) => ["id", "title", "updated", "summary"].every((tag) => text(e, tag))) };
     }, await res.text());
     expect(feed).toMatchObject({ errors: 0, ns: "http://www.w3.org/2005/Atom", complete: true });
-    expect(feed.self).toMatch(new RegExp("/Beat-It/" + rel.replace(/\./g, "\\.") + "$"));
+    expect(new URL(feed.self).pathname).toBe("/Beat-It/" + rel);
     if (count) expect(feed.entries).toBe(count);
     else expect(feed.entries).toBeGreaterThan(0);
   }
