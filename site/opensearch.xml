@@ -3,7 +3,7 @@
   <ShortName>Beat It</ShortName>
   <Description>Search cancer types, treatments, medicines, clinical trials and research</Description>
   <InputEncoding>UTF-8</InputEncoding>
-  <Image width="192" height="192" type="image/png">https://charles2ke.github.io/beat-it/assets/icon-192.png</Image>
-  <Url type="text/html" method="get" template="https://charles2ke.github.io/beat-it/?q={searchTerms}"/>
-  <moz:SearchForm>https://charles2ke.github.io/beat-it/</moz:SearchForm>
+  <Image width="192" height="192" type="image/png">https://charles2ke.github.io/Beat-It/assets/icon-192.png</Image>
+  <Url type="text/html" method="get" template="https://charles2ke.github.io/Beat-It/?q={searchTerms}"/>
+  <moz:SearchForm>https://charles2ke.github.io/Beat-It/</moz:SearchForm>
 </OpenSearchDescription>

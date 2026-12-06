@@ -2,12 +2,12 @@
 
 **Cancer information from trusted sources, updated every week.**
 
-[![CI](https://github.com/charles2ke/beat-it/actions/workflows/ci.yml/badge.svg)](https://github.com/charles2ke/beat-it/actions/workflows/ci.yml)
-[![Deploy](https://github.com/charles2ke/beat-it/actions/workflows/pages.yml/badge.svg)](https://github.com/charles2ke/beat-it/actions/workflows/pages.yml)
+[![CI](https://github.com/charles2ke/Beat-It/actions/workflows/ci.yml/badge.svg)](https://github.com/charles2ke/Beat-It/actions/workflows/ci.yml)
+[![Deploy](https://github.com/charles2ke/Beat-It/actions/workflows/pages.yml/badge.svg)](https://github.com/charles2ke/Beat-It/actions/workflows/pages.yml)
 
 Beat It is a free, fast, searchable website about cancer. It covers symptoms, risk factors, screening, treatments, approved medicines, new FDA approvals, new and ongoing clinical trials, the latest research and news for **22 cancer types**. Research, trials and news refresh automatically **every Monday**.
 
-🌐 **Live site: https://charles2ke.github.io/beat-it/**
+🌐 **Live site: https://charles2ke.github.io/Beat-It/**
 
 > ⚠️ **Medical disclaimer:** This site is for general information only and is not medical advice. Always talk to a qualified healthcare professional about diagnosis and treatment.
 
@@ -25,7 +25,7 @@ Beat It is a free, fast, searchable website about cancer. It covers symptoms, ri
   - **Share** and **Print** buttons. Printed pages use a clean light layout and include the address of each paper and trial, and each trial's summary.
 - **What's new.** FDA oncology approvals since 2024, each linked to the official announcement. Approvals that cover several cancer types are shown once.
 - **New & ongoing research.** The home page lists the clinical trials saved for every cancer type, filterable into new, recruiting and ongoing studies, with ClinicalTrials.gov totals for all cancer studies.
-- **Approval feeds.** Follow new approvals in any feed reader: [`feed.xml`](https://charles2ke.github.io/beat-it/feed.xml) for all cancer types, or `type/<id>/feed.xml` for one (e.g. [lung](https://charles2ke.github.io/beat-it/type/lung/feed.xml)). The feeds are Atom and list up to 50 approvals each.
+- **Approval feeds.** Follow new approvals in any feed reader: [`feed.xml`](https://charles2ke.github.io/Beat-It/feed.xml) for all cancer types, or `type/<id>/feed.xml` for one (e.g. [lung](https://charles2ke.github.io/Beat-It/type/lung/feed.xml)). The feeds are Atom and list up to 50 approvals each.
 - **Helpful 404 page.** A mistyped address such as `/type/lungs/` suggests the pages it probably meant.
 - **News labelled by source.** Stories are marked **Official** (health agencies and cancer organisations such as WHO, NCI, FDA and Cancer Research UK), **Science** (research news services and journals) or **Press**. They can be filtered, and press coverage is capped so it never crowds out official sources.
 - **Key facts.** Global cancer statistics from WHO / IARC (GLOBOCAN 2024, released July 2026), each linked to its source.
@@ -37,14 +37,14 @@ Beat It is a free, fast, searchable website about cancer. It covers symptoms, ri
 
 ## Easy to find in search engines
 
-- **Clean URLs.** Each cancer type has its own page, e.g. [`/beat-it/type/breast/`](https://charles2ke.github.io/beat-it/type/breast/). Old `#/type/…` links redirect automatically.
+- **Clean URLs.** Each cancer type has its own page, e.g. [`/Beat-It/type/breast/`](https://charles2ke.github.io/Beat-It/type/breast/). Old `#/type/…` links redirect automatically.
 - **Prerendered HTML.** Every page is rendered to static HTML at deploy time, so crawlers and visitors without JavaScript get the full content.
 - **Rich metadata.** Each page has a unique title, description and canonical URL, plus Open Graph / Twitter cards with a share image. JSON-LD structured data includes `MedicalWebPage`, `MedicalCondition`, `Drug`, `BreadcrumbList`, `FAQPage`, `ItemList` and `WebSite`.
-- **[`sitemap.xml`](https://charles2ke.github.io/beat-it/sitemap.xml)** lists every page with its last-updated date.
+- **[`sitemap.xml`](https://charles2ke.github.io/Beat-It/sitemap.xml)** lists every page with its last-updated date.
 - **OpenSearch.** Browsers can add Beat It as a search engine, and `?q=` links open search results directly.
 - Search result pages are `noindex`. The 404 page returns a real 404 status.
 
-**After deploying**, submit `https://charles2ke.github.io/beat-it/sitemap.xml` in [Google Search Console](https://search.google.com/search-console) and [Bing Webmaster Tools](https://www.bing.com/webmasters). Crawlers only read `robots.txt` at a domain root, so on a `github.io/beat-it/` project site the generated `robots.txt` only takes effect with a custom domain.
+**After deploying**, submit `https://charles2ke.github.io/Beat-It/sitemap.xml` in [Google Search Console](https://search.google.com/search-console) and [Bing Webmaster Tools](https://www.bing.com/webmasters). Crawlers only read `robots.txt` at a domain root, so on a `github.io/Beat-It/` project site the generated `robots.txt` only takes effect with a custom domain.
 
 ## Where the information comes from
 
@@ -102,7 +102,7 @@ npx playwright install chromium   # used by the build (prerendering) and tests
 
 npm run serve          # source site → http://localhost:8080
 npm run build          # prerender into _site/ (set SITE_URL=https://example.org/path/ to change the deploy URL)
-npm run preview        # serve _site/ like GitHub Pages → http://localhost:8080/beat-it/
+npm run preview        # serve _site/ like GitHub Pages → http://localhost:8080/Beat-It/
 npm run update-data    # refresh site/data/updates.json from the live sources (needs internet)
 npm run images         # regenerate icons and the social share image
 ```
@@ -126,6 +126,8 @@ Screenshots are saved to `test-results/screenshots/`. In CI they are uploaded as
 3. deploys `_site/` to GitHub Pages.
 
 One-time setup: in **Settings → Pages**, set **Source** to **GitHub Actions**. Optionally add an `NCBI_API_KEY` repository secret for higher PubMed rate limits.
+
+**Renaming the repository** moves the site to `https://charles2ke.github.io/<new-name>/`. The path is case-sensitive, and GitHub does not redirect the old address. The deployed pages still load their styles and scripts from the old path, so they appear unstyled until the site is rebuilt: run this workflow from the **Actions** tab right after renaming. Then replace the old address in the code, docs and tests, and run `npm run images` to update the address printed on the share image.
 
 ## Data model
 

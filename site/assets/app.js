@@ -16,7 +16,7 @@
   const HOME_TITLE = "Beat It – Cancer information, treatments & latest research";
   const HOME_DESC = "Free, searchable guide to 22 cancer types: symptoms, screening, treatments, approved medicines, new FDA approvals, new and ongoing clinical trials and the latest research and news, refreshed weekly from trusted sources.";
   const NCI_DRUGS = "https://www.cancer.gov/about-cancer/treatment/drugs/cancer-type";
-  const REPO = "https://github.com/charles2ke/beat-it";
+  const REPO = "https://github.com/charles2ke/Beat-It";
 
   const state = {
     cancers: [], faq: [], facts: null, updates: { byType: {}, news: [] },

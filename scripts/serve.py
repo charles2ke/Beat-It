@@ -3,7 +3,7 @@
 
 Dev mode (default) serves site/ and falls back to index.html for extensionless routes such as
 /type/lung/, so the client-side router works. --pages mimics GitHub Pages for the built _site/
-directory: the site lives under --base (e.g. /beat-it/), folders redirect to a trailing slash and
+directory: the site lives under --base (e.g. /Beat-It/), folders redirect to a trailing slash and
 unknown paths return 404.html with a 404 status.
 """
 import argparse
@@ -93,7 +93,7 @@ def main(argv=None):
     parser.add_argument("--dir", default="site", help="directory to serve (default: site)")
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--base", default="/", help="URL path the site is served under, e.g. /beat-it/")
+    parser.add_argument("--base", default="/", help="URL path the site is served under, e.g. /Beat-It/")
     parser.add_argument("--pages", action="store_true", help="GitHub Pages behaviour: 404.html for unknown paths")
     parser.add_argument("--verbose", action="store_true", help="log every request")
     args = parser.parse_args(argv)

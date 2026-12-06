@@ -1,5 +1,5 @@
 // @ts-check
-// Tests the deployable build in _site/ (created by `npm run build`), served under /beat-it/ like GitHub Pages.
+// Tests the deployable build in _site/ (created by `npm run build`), served under /Beat-It/ like GitHub Pages.
 const fs = require("fs");
 const path = require("path");
 const { test, expect } = require("@playwright/test");
@@ -19,7 +19,7 @@ test.describe("without JavaScript", () => {
     await page.goto("./");
     await expect(page.locator("article[data-type]")).toHaveCount(CANCERS.length);
     await page.locator("#types").getByRole("link", { name: "Lung cancer", exact: true }).click();
-    await expect(page).toHaveURL(/\/beat-it\/type\/lung\/$/);
+    await expect(page).toHaveURL(/\/Beat-It\/type\/lung\/$/);
     await expect(page.getByRole("heading", { level: 1, name: "Lung cancer" })).toBeVisible();
   });
 
@@ -28,7 +28,7 @@ test.describe("without JavaScript", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Lung cancer" })).toBeVisible();
     await expect(page.locator("table.meds")).toContainText("Osimertinib");
     await expect(page).toHaveTitle("Lung cancer: symptoms, treatment, medicines & latest research | Beat It");
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/beat-it\/type\/lung\/$/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/Beat-It\/type\/lung\/$/);
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /lung/i);
     const ld = JSON.parse(await page.locator("#ld-json").textContent() || "{}");
     expect(ld["@graph"].map((n) => n["@type"])).toEqual(expect.arrayContaining(["MedicalCondition", "BreadcrumbList"]));
@@ -50,7 +50,7 @@ test("unknown paths return the styled 404 page", async ({ page }) => {
   const suggestion = page.locator(".nf-list li").first();
   await expect(suggestion).toContainText("Lung cancer");
   await suggestion.getByRole("link").click();
-  await expect(page).toHaveURL(/\/beat-it\/type\/lung\/$/);
+  await expect(page).toHaveURL(/\/Beat-It\/type\/lung\/$/);
 });
 
 test("Atom feeds of new FDA approvals are valid and linked from the pages", async ({ page, request }) => {
@@ -69,16 +69,16 @@ test("Atom feeds of new FDA approvals are valid and linked from the pages", asyn
         complete: entries.every((e) => ["id", "title", "updated", "summary"].every((tag) => text(e, tag))) };
     }, await res.text());
     expect(feed).toMatchObject({ errors: 0, ns: "http://www.w3.org/2005/Atom", complete: true });
-    expect(feed.self).toMatch(new RegExp("/beat-it/" + rel.replace(/\./g, "\\.") + "$"));
+    expect(feed.self).toMatch(new RegExp("/Beat-It/" + rel.replace(/\./g, "\\.") + "$"));
     if (count) expect(feed.entries).toBe(count);
     else expect(feed.entries).toBeGreaterThan(0);
   }
   await page.goto("type/lung/");
   await expect(page.getByRole("button", { name: "Share" })).toBeVisible();
   const href = await page.locator("#approvals").getByRole("link", { name: "RSS feed" }).evaluate((a) => a.href);
-  expect(href).toMatch(/\/beat-it\/type\/lung\/feed\.xml$/);
+  expect(href).toMatch(/\/Beat-It\/type\/lung\/feed\.xml$/);
   expect((await request.get(href)).ok()).toBe(true);
-  await expect(page.locator('link[rel="alternate"][data-feed="type"]')).toHaveAttribute("href", /\/beat-it\/type\/lung\/feed\.xml$/);
+  await expect(page.locator('link[rel="alternate"][data-feed="type"]')).toHaveAttribute("href", /\/Beat-It\/type\/lung\/feed\.xml$/);
 });
 
 test("sitemap lists every page", async ({ request }) => {
@@ -89,19 +89,33 @@ test("sitemap lists every page", async ({ request }) => {
   for (const c of CANCERS) expect(xml).toContain(`/type/${c.id}/</loc>`);
 });
 
+test("pages load their styles, scripts and data under the base path", async ({ page }) => {
+  const broken = [];
+  page.on("response", (res) => { if (res.status() >= 400) broken.push(res.status() + " " + res.url()); });
+  page.on("requestfailed", (req) => broken.push("failed " + req.url()));
+  for (const route of ["./", "type/lung/"]) {
+    await page.goto(route);
+    await expect(page.locator("html")).toHaveAttribute("data-ready", "");
+    expect(await page.evaluate(() => document.baseURI)).toMatch(/\/Beat-It\/$/);
+    await expect(page.locator(".topbar")).toHaveCSS("position", "sticky");
+    if (route === "./") await shot(page, "home");
+  }
+  expect(broken).toEqual([]);
+});
+
 test("client-side search and navigation work under the base path", async ({ page }) => {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("type/breast/");
   await page.getByRole("combobox", { name: "Search cancer information" }).fill("tamoxifen");
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  await expect(page).toHaveURL(/\/beat-it\/\?q=tamoxifen$/);
+  await expect(page).toHaveURL(/\/Beat-It\/\?q=tamoxifen$/);
   await expect(page.locator("#results .result").first()).toContainText("Tamoxifen");
   await page.getByRole("link", { name: "Beat It home" }).click();
-  await expect(page).toHaveURL(/\/beat-it\/$/);
+  await expect(page).toHaveURL(/\/Beat-It\/$/);
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", HOME_DESC);
   await page.goto("#/type/lung");
-  await expect(page).toHaveURL(/\/beat-it\/type\/lung\/$/);
+  await expect(page).toHaveURL(/\/Beat-It\/type\/lung\/$/);
   await expect(page.getByRole("heading", { level: 1, name: "Lung cancer" })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -120,7 +134,7 @@ test("links and searches work before the data has loaded", async ({ page }) => {
   await box.fill("tamoxifen");
   await box.press("Enter");
   release();
-  await expect(page).toHaveURL(/\/beat-it\/\?q=tamoxifen$/);
+  await expect(page).toHaveURL(/\/Beat-It\/\?q=tamoxifen$/);
   await expect(page.locator("#results .result").first()).toContainText("Tamoxifen");
 });
 
