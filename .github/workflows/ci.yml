@@ -2,6 +2,8 @@ name: CI
 
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -23,6 +25,7 @@ jobs:
       - name: Live data fetch smoke test
         # Verifies PubMed, ClinicalTrials.gov and news feeds are reachable and parse correctly.
         # Output goes to a temp file; committed data is not modified.
+        continue-on-error: true
         run: python3 scripts/update_data.py --strict --output "$RUNNER_TEMP/updates.json"
 
       - name: Upload live data sample
@@ -45,6 +48,12 @@ jobs:
           cache: npm
 
       - run: npm ci
+      - name: Dependency audit
+        run: npm audit --audit-level=high
+
+      - name: Syntax lint
+        run: npm run lint
+
       - run: npx playwright install --with-deps chromium
 
       - name: Build and prerender the site
