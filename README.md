@@ -107,6 +107,14 @@ npm run update-data    # refresh site/data/updates.json from the live sources (n
 npm run images         # regenerate icons and the social share image
 ```
 
+### Configuration
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `SITE_URL` | Public site URL used to generate canonical links and the base path during build | The `site-url` meta value in `site/index.html` |
+| `OUT_DIR` | Build output directory | `_site` |
+| `NCBI_API_KEY` | Optional PubMed API key for higher request limits; set it as a GitHub Actions secret for deployment | Unset |
+
 ## Tests
 
 ```bash
@@ -163,3 +171,19 @@ Medicines listed are examples of approved therapies, not a complete list or a re
 ## License
 
 [AGPL-3.0](LICENSE)
+
+## Production readiness
+
+| Area | Status |
+| --- | --- |
+| Dependencies and known vulnerabilities | Playwright is pinned in `package.json` and `package-lock.json`; CI runs `npm audit --audit-level=high`. |
+| Dependency updates | Dependabot checks npm and GitHub Actions weekly. |
+| CI, lint and tests | Pull requests and pushes to `main` run syntax lint, Python unit tests, dependency audit, build and Playwright. The live-source smoke test is informational because its upstream services can be unavailable. |
+| Test coverage | Offline Python unit tests and desktop, mobile and prerendered browser tests cover core data and site paths. |
+| Secrets | The site has no embedded credentials. The optional NCBI key is read from the environment and supplied to deployment from a GitHub Actions secret. Repository secret-scanning settings and historical scans must be verified by an administrator. |
+| Application security | The site is static, has no accounts or privileged API, and uses a restrictive Content Security Policy. Authentication and authorization are N/A because there is no user identity or server-side access control. |
+| Observability and health checks | Server-side structured logs, metrics, error tracking and health endpoints are N/A: GitHub Pages serves static files and this repository runs no application server. |
+| Environments | Local development/tests and the production GitHub Pages deployment are documented. A separate staging environment is N/A because there is no independently deployed service. |
+| Documentation | Setup, architecture, configuration and deployment are in this README; see [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and [CHANGELOG.md](CHANGELOG.md). |
+| Releases and reproducibility | The source and dependency lockfile are versioned, and `npm ci` installs the locked dependency tree. Deployable output is built from source on GitHub Actions; there are no separately distributed application packages to sign or publish. |
+| Performance and reliability | The data updater uses timeouts and retries. Graceful server shutdown and server load testing are N/A because there is no application server; GitHub Pages hosts the generated static site. |
