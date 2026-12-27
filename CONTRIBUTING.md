@@ -2,7 +2,7 @@
 
 ## Set up and validate
 
-Use Node.js 20 or later and Python 3.10 or later:
+Use Node.js 22.x (the version used in CI) and Python 3.10 or later:
 
 ```sh
 npm ci

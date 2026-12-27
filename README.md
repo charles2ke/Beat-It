@@ -94,7 +94,7 @@ If a source is temporarily unavailable, the updater keeps the last good data for
 
 ## Run locally
 
-Requires Node.js 20+ and Python 3.10+.
+Requires Node.js 22.x (the version used in CI) and Python 3.10+.
 
 ```bash
 npm ci
