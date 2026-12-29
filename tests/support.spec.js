@@ -67,7 +67,14 @@ test("trials can be filtered by country, phase, status and age, with counts that
   await field(page, "age").fill("10");
   await expect(shown(page)).toHaveCount(1);
   await expect(shown(page)).toContainText(CHILDREN.title);
-  await field(page, "age").fill("");
+  await field(page, "age").fill("10.5"); // ten and a half is still ten
+  await expect(shown(page)).toHaveCount(1);
+  await field(page, "age").fill("130");
+  await expect(page.locator("#trials .filter-result")).toContainText("Age not used");
+  await expect(field(page, "age")).toHaveAttribute("aria-invalid", "true");
+  await page.locator("#trials").getByRole("button", { name: "Clear filters" }).click();
+  await expect(field(page, "age")).not.toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#trials .filter-result")).toBeEmpty();
   await field(page, "status").selectOption("Active, not recruiting");
   await expect(shown(page)).toHaveCount(1);
   await expect(shown(page)).toContainText(ONGOING.title);

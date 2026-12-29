@@ -158,6 +158,25 @@ test("links and searches work before the data has loaded", async ({ page }) => {
   await expect(page.locator("#results .result").first()).toContainText("Tamoxifen");
 });
 
+test("ticks and trial filters chosen before the data has loaded are kept", async ({ page }) => {
+  let release;
+  const loaded = new Promise((resolve) => { release = resolve; });
+  await page.route("**/data/faq.json", async (route) => { await loaded; await route.continue(); });
+  await page.goto("type/lung/");
+  const box = page.locator("#ask .checklist input").nth(2);
+  const age = page.locator('#trials [name="age"]');
+  await box.check();
+  await age.fill("12");
+  await expect(page.locator("html")).not.toHaveAttribute("data-ready", "");
+  release();
+  await expect(page.locator("html")).toHaveAttribute("data-ready", "");
+  await expect(box).toBeChecked();
+  await expect(age).toHaveValue("12");
+  await expect(page.locator("#trials .filter-result")).toContainText("saved here");
+  await page.reload();
+  await expect(box).toBeChecked();
+});
+
 test("prerendered content stays readable if the data fails to load", async ({ page }) => {
   await page.route("**/data/faq.json", (route) => route.abort());
   await page.goto("type/lung/");

@@ -736,12 +736,26 @@
     const asked = readList(ASKED_KEY);
     return el("div", { class: "two-col" }, groups.map((g) => card(g.title, "help", el("ul", { class: "checklist" }, g.items.map((x) => {
       const box = el("input", { type: "checkbox", value: x.id, checked: asked.includes(x.id) });
-      box.addEventListener("change", () => {
-        const rest = readList(ASKED_KEY).filter((id) => id !== x.id);
-        writeList(ASKED_KEY, box.checked ? rest.concat(x.id) : rest);
-      });
       return el("li", null, el("label", null, box, el("span", null, x.q)));
     })))));
+  }
+
+  // Listens on the document so ticks on the prerendered list are remembered before the data has loaded.
+  function onTick(e) {
+    const box = e.target;
+    if (!box.matches(".checklist input")) return;
+    const rest = readList(ASKED_KEY).filter((id) => id !== box.value);
+    writeList(ASKED_KEY, box.checked ? rest.concat(box.value) : rest);
+  }
+
+  // Choices made in the prerendered filters while the data was loading.
+  function earlyChoice() {
+    const form = root.hasAttribute("data-ready") ? null : $(".trial-filter");
+    if (!form) return null;
+    const f = {};
+    for (const x of $$("select, input", form)) f[x.name] = x.value;
+    f.age = /^\d+(\.\d+)?$/.test(f.age) && Number(f.age) < 121 ? Math.floor(Number(f.age)) : "";
+    return Object.assign({}, NO_FILTER, f);
   }
 
   // Filters for saved studies, plus a ClinicalTrials.gov search with the same choices. Needs JavaScript; without it
@@ -764,12 +778,20 @@
     });
     const age = el("input", { type: "number", name: "age", min: "0", max: "120", step: "1", inputmode: "numeric", placeholder: "Any" });
     age.value = f.age;
-    age.addEventListener("input", () => { f.age = /^\d{1,3}$/.test(age.value) && Number(age.value) <= 120 ? Number(age.value) : ""; apply(); });
+    let badAge = false;
+    function readAge() {
+      const n = age.value === "" ? NaN : Math.floor(Number(age.value)); // 12 and a half counts as 12
+      f.age = n >= 0 && n <= 120 ? n : "";
+      badAge = f.age === "" && (age.value !== "" || age.validity.badInput);
+      if (badAge) age.setAttribute("aria-invalid", "true"); else age.removeAttribute("aria-invalid");
+    }
+    age.addEventListener("input", () => { readAge(); apply(); });
     const reset = el("button", { type: "button", class: "btn" }, "Clear filters");
     reset.addEventListener("click", () => {
       Object.assign(f, NO_FILTER);
       selects.forEach(([, select]) => { select.value = ""; });
       age.value = "";
+      readAge();
       apply();
       selects[0][1].focus();
     });
@@ -782,9 +804,9 @@
       }
       const on = Object.values(f).some((x) => x !== "");
       const noPlace = f.country ? entries.filter((e) => !strings(e.t.countries).length && trialMatches(e, Object.assign({}, f, { country: "" }))).length : 0;
-      reset.hidden = !on;
-      result.textContent = on ? count(f) + " of the " + plural(entries.length, "study", "studies") + " saved here " + (count(f) === 1 ? "matches" : "match") + "." +
-        (noPlace ? " " + noPlace + " more " + (noPlace === 1 ? "lists" : "list") + " no country yet." : "") : "";
+      reset.hidden = !on && !badAge;
+      result.textContent = (badAge ? "Age not used: enter a number from 0 to 120. " : "") + (on ? count(f) + " of the " + plural(entries.length, "study", "studies") + " saved here " + (count(f) === 1 ? "matches" : "match") + "." +
+        (noPlace ? " " + noPlace + " more " + (noPlace === 1 ? "lists" : "list") + " no country yet." : "") : "");
       const words = [f.country, f.phase in CT_PHASE ? f.phase : "", f.age === "" ? "" : "age " + f.age].filter(Boolean).join(", ");
       live.replaceChildren(extLink(filteredTrialsSearch(query(f), f), "Search all " + (f.status && CT_STATUS[f.status] ? "“" + f.status + "”" : "recruiting") + " studies on ClinicalTrials.gov" + (words ? " (" + words + ")" : ""), "src-link", true));
       onChange(f, on);
@@ -996,7 +1018,7 @@
     const since = newSince();
     const go = el("p", { class: "meta js-only" });
     const finder = state.trials.length ? el("div", { class: "card reveal finder" }, el("h3", null, el("span", { class: "card-ico" }, icon("search")), "Find trials that may fit"),
-      trialFilters({ entries: state.trials, withType: true, query: (f) => (f.type ? state.byId[f.type].query : ALL_CANCERS_QUERY), onChange(f, on) {
+      trialFilters({ entries: state.trials, withType: true, initial: earlyChoice(), query: (f) => (f.type ? state.byId[f.type].query : ALL_CANCERS_QUERY), onChange(f, on) {
         const c = state.byId[f.type];
         go.replaceChildren(...(c ? [el("a", { href: typeHref(c.id, "trials"), onclick() { state.trialChoice = Object.assign({}, f); } },
           "Show the matching studies on the " + c.name.charAt(0).toLowerCase() + c.name.slice(1) + " page")] : on ? ["Choose a cancer type to see the matching studies."] : []));
@@ -1135,7 +1157,7 @@
     const questions = state.guide.questions || [];
     const living = state.guide.living || [];
     const listed = trialGroups.flatMap((x) => x.items).map((t) => ({ t, types: [c.id] }));
-    const choice = state.trialChoice && state.trialChoice.type === c.id ? Object.assign({}, state.trialChoice, { type: "" }) : null;
+    const choice = state.trialChoice && state.trialChoice.type === c.id ? Object.assign({}, state.trialChoice, { type: "" }) : earlyChoice();
     state.trialChoice = null;
     const tabs = [["overview", "Overview", "activity"], ["medicines", "Medicines", "pill"],
       approvals.length ? ["approvals", "What's new", "sparkles"] : null,
@@ -1706,6 +1728,7 @@
     if (narrow) { fitPlaceholder(); narrow.addEventListener("change", fitPlaceholder); }
     doc.addEventListener("click", onLinkClick);
     doc.addEventListener("click", onToolClick);
+    doc.addEventListener("change", onTick);
     window.addEventListener("beforeprint", openSummariesForPrint);
     window.addEventListener("afterprint", closeSummariesAfterPrint);
     $("#search-form").addEventListener("submit", (e) => {

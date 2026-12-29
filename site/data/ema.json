@@ -12,6 +12,7 @@
     },
     "Alecensa": {
       "date": "2017-02-16",
+      "conditional": true,
       "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/alecensa"
     },
     "Amtagvi": {
