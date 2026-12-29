@@ -23,9 +23,16 @@ Beat It is a free, fast, searchable website about cancer. It covers symptoms, ri
   - Papers are labelled by study type (guideline, meta-analysis, randomized trial…) and link to free full text when PubMed Central has it.
   - Trials show what they test, who can join (ages, and sex when only one is eligible), the countries where they run with the number of sites, the sponsor, the number of participants, the start and primary completion dates, and a short summary.
   - **Share** and **Print** buttons. Printed pages use a clean light layout and include the address of each paper and trial, and each trial's summary.
+  - The date of the last review is shown at the top, with a warning when it is more than 180 days old. Every section has a **Report an error** link that opens a prefilled public GitHub issue.
+  - **Stages and grades** explained for each type, and **Living with cancer**: side effects, feelings, work, money and carers (general information, the same for every type).
+  - **Questions to ask.** A checklist to tick and print on its own for an appointment. Ticks stay on the device.
+- **Trial filters.** Narrow the saved trials by country, phase, status and age, on a cancer type page or with **Find trials that may fit** on the home page. Each choice also builds a ClinicalTrials.gov search. Filters do not check eligibility. Without JavaScript the full lists are shown.
+- **Compare and save.** Put two trials side by side. Save cancer types, trials and papers to a list kept only in the browser's local storage.
+- **Regulator and country labels.** Approvals name the regulator (FDA, United States) and show whether and when the EU first authorised the medicine. Screening advice names its guideline body and country, or says that it is general information.
+- **Support.** Cancer helplines in Australia, Canada, Ireland, New Zealand, the UK and the US, links to information in other languages and formats, where to look for cancer types not covered here, and a sourced glossary.
 - **What's new.** FDA oncology approvals since 2024, each linked to the official announcement. Approvals that cover several cancer types are shown once.
 - **New & ongoing research.** The home page lists the clinical trials saved for every cancer type, filterable into new, recruiting and ongoing studies, with ClinicalTrials.gov totals for all cancer studies.
-- **Approval feeds.** Follow new approvals in any feed reader: [`feed.xml`](https://charles2ke.github.io/Beat-It/feed.xml) for all cancer types, or `type/<id>/feed.xml` for one (e.g. [lung](https://charles2ke.github.io/Beat-It/type/lung/feed.xml)). The feeds are Atom and list up to 50 approvals each.
+- **Feeds.** Follow new approvals in any feed reader: [`feed.xml`](https://charles2ke.github.io/Beat-It/feed.xml) for all cancer types, or `type/<id>/feed.xml` for one (e.g. [lung](https://charles2ke.github.io/Beat-It/type/lung/feed.xml)). New and recruiting trials have `trials.xml` and `type/<id>/trials.xml`, and new papers have `type/<id>/research.xml`. The feeds are Atom and list up to 50 entries each.
 - **Helpful 404 page.** A mistyped address such as `/type/lungs/` suggests the pages it probably meant.
 - **News labelled by source.** Stories are marked **Official** (health agencies and cancer organisations such as WHO, NCI, FDA and Cancer Research UK), **Science** (research news services and journals) or **Press**. They can be filtered, and press coverage is capped so it never crowds out official sources.
 - **Key facts.** Global cancer statistics from WHO / IARC (GLOBOCAN 2024, released July 2026), each linked to its source.
@@ -52,6 +59,8 @@ Beat It is a free, fast, searchable website about cancer. It covers symptoms, ri
 | --- | --- | --- |
 | Cancer type overviews, symptoms, screening, treatments | [NCI](https://www.cancer.gov/types), [WHO](https://www.who.int/health-topics/cancer), [USPSTF](https://www.uspreventiveservicestaskforce.org/), [HRSA](https://www.hrsa.gov/womens-guidelines) | Reviewed by hand (`reviewed` date per type) |
 | Medicines and new approvals | [FDA oncology approvals](https://www.fda.gov/drugs/resources-information-approved-drugs/oncology-cancer-hematologic-malignancies-approval-notifications) | Reviewed by hand |
+| EU authorisation dates | [EMA](https://www.ema.europa.eu/en/medicines) and European Commission decisions | Looked up by hand (`checked` date in `ema.json`) |
+| Questions, support, staging, glossary, living with cancer, screening outside the US | [NCI](https://www.cancer.gov/), [NHS](https://www.nhs.uk/), [EUR-Lex](https://eur-lex.europa.eu/) and national cancer charities | Looked up by hand (`checked` date in `guide.json`) |
 | Key facts | [IARC / WHO GLOBOCAN 2024](https://gco.iarc.who.int/today), [WHO cancer fact sheet](https://www.who.int/news-room/fact-sheets/detail/cancer) | Reviewed by hand |
 | Latest research | [PubMed](https://pubmed.ncbi.nlm.nih.gov/) (NCBI E-utilities) | Weekly, automatic |
 | New, recruiting and ongoing clinical trials | [ClinicalTrials.gov](https://clinicaltrials.gov/) API v2 | Weekly, automatic |
@@ -74,6 +83,13 @@ If a source is temporarily unavailable, the updater keeps the last good data for
 - **Key facts.** GLOBOCAN 2024 (IARC with the American Cancer Society, July 2026) and the WHO cancer fact sheet.
 - **Links.** `scripts/check_links.py` requests every source link in the curated data. CI runs it on each pull request and lists broken or unverified links in the job summary.
 
+### Support and EU information (29 December 2026)
+
+The content of `guide.json` and `ema.json` was looked up through web search results; the source pages themselves could not be opened, so it still needs a check against each linked page.
+
+- **EU status** is the date a medicine was first authorised in the EU for any use. It does not say whether the EU allows the same use as the FDA approval. "No authorisation found" means the search found none, not that there is none.
+- **Not covered:** UK (MHRA) and other regulators' status per medicine, translated pages, and audio or easy-read versions. The site links to organisations that offer other languages and formats.
+
 ## Project layout
 
 | Path | Purpose |
@@ -82,13 +98,15 @@ If a source is temporarily unavailable, the updater keeps the last good data for
 | `site/data/cancers.json` | Curated information per cancer type |
 | `site/data/faq.json` | Common questions with links to sources |
 | `site/data/facts.json` | Key global statistics with sources |
+| `site/data/guide.json` | Questions to ask, helplines, staging, glossary, living with cancer and screening outside the US, with sources |
+| `site/data/ema.json` | First EU authorisation of the medicines in the FDA approvals |
 | `site/data/updates.json` | Research, trials and news, **generated weekly**; don't edit by hand |
 | `scripts/update_data.py` | Fetches the latest data (Python standard library only) |
 | `scripts/check_links.py` | Checks that every source link in the curated data still works |
-| `scripts/build.js` | Builds and prerenders the deployable site into `_site/`, plus `sitemap.xml` and the Atom approval feeds |
+| `scripts/build.js` | Builds and prerenders the deployable site into `_site/`, plus `sitemap.xml` and the Atom feeds |
 | `scripts/serve.py` | Local static server (dev mode, or GitHub Pages-like preview) |
 | `scripts/generate-images.js` | Regenerates the PNG icons and social share image |
-| `tests/` | Playwright end-to-end tests (`site.spec.js`, `prerender.spec.js`) |
+| `tests/` | Playwright end-to-end tests (`site.spec.js`, `support.spec.js`, `prerender.spec.js`) |
 | `.github/workflows/pages.yml` | Weekly data refresh, build and deploy to GitHub Pages |
 | `.github/workflows/ci.yml` | PR checks: unit tests, live-source smoke test, source link check, build, Playwright |
 
@@ -152,6 +170,10 @@ One-time setup: in **Settings → Pages**, set **Source** to **GitHub Actions**.
 | `query` | PubMed / ClinicalTrials.gov search query used by the updater |
 | `reviewed` | Optional ISO date the content was last checked against its sources |
 
+`site/data/ema.json` lists medicines by the US brand name that `approvals[].drug` gives in brackets, so add an entry when adding an approval (a test checks this): `{ name?, date?, conditional?, note?, url? }`. `name` is the EU brand when it differs, `date` the first EU authorisation, `conditional` marks one that was conditional at first, and `note` replaces the date text. An entry with neither `date` nor `note` shows "no authorisation found".
+
+`site/data/guide.json` has `questions`, `support`, `formats`, `living`, `glossary` (`match` is the pattern that finds a term in the text), and `screening` and `staging` by cancer type `id`. Update `checked` in both files after checking them against their sources.
+
 `site/data/updates.json` is written by the updater. `byType.<id>` holds the research and trials for each cancer type, and `news` holds the tagged stories:
 
 | Field | Description |
@@ -166,7 +188,7 @@ At the top level, `newTrialsSince` is the ISO date 30 days before the update, an
 
 ## Contributing content
 
-Medicines listed are examples of approved therapies, not a complete list or a recommendation. When proposing changes, cite authoritative sources (NCI, WHO, FDA labels and announcements, USPSTF) and update the `reviewed` date.
+Medicines listed are examples of approved therapies, not a complete list or a recommendation. When proposing changes, cite authoritative sources (NCI, WHO, FDA or EMA labels and announcements, USPSTF or the national screening body) and update the `reviewed` date.
 
 ## License
 

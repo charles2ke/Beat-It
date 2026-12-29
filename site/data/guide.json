@@ -1,0 +1,566 @@
+{
+  "checked": "2026-12-29",
+  "questionsSource": {
+    "name": "NCI's questions to ask your doctor",
+    "url": "https://www.cancer.gov/about-cancer/coping/questions"
+  },
+  "questions": [
+    {
+      "title": "About the diagnosis",
+      "items": [
+        {
+          "id": "dx-type",
+          "q": "What type of cancer do I have, and where did it start?"
+        },
+        {
+          "id": "dx-stage",
+          "q": "What stage or grade is it, and what does that mean for me?"
+        },
+        {
+          "id": "dx-spread",
+          "q": "Has it spread? If so, where?"
+        },
+        {
+          "id": "dx-tests",
+          "q": "Do I need more tests, including biomarker tests, before we decide on treatment?"
+        },
+        {
+          "id": "dx-team",
+          "q": "Which doctors and nurses will I see, and who do I contact with questions?"
+        },
+        {
+          "id": "dx-second",
+          "q": "How can I get a second opinion?"
+        },
+        {
+          "id": "dx-outlook",
+          "q": "If I want to know, what is my outlook?"
+        }
+      ]
+    },
+    {
+      "title": "Choosing a treatment",
+      "items": [
+        {
+          "id": "tx-options",
+          "q": "What are my treatment options for this type and stage?"
+        },
+        {
+          "id": "tx-recommend",
+          "q": "Which do you recommend, and why?"
+        },
+        {
+          "id": "tx-benefit",
+          "q": "What are the likely benefits and risks of each?"
+        },
+        {
+          "id": "tx-goal",
+          "q": "Is the aim to cure the cancer, control it or ease symptoms?"
+        },
+        {
+          "id": "tx-when",
+          "q": "How soon do I need to start, and how long will it take?"
+        },
+        {
+          "id": "tx-where",
+          "q": "Will I need to stay in hospital?"
+        },
+        {
+          "id": "tx-working",
+          "q": "How will we know if it is working?"
+        }
+      ]
+    },
+    {
+      "title": "Side effects and daily life",
+      "items": [
+        {
+          "id": "life-effects",
+          "q": "What side effects are likely, and how can they be treated?"
+        },
+        {
+          "id": "life-call",
+          "q": "Which problems should I call about straight away, and on what number?"
+        },
+        {
+          "id": "life-lasting",
+          "q": "Could treatment have lasting or late effects?"
+        },
+        {
+          "id": "life-fertility",
+          "q": "Could it affect my ability to have children? What can I do before starting?"
+        },
+        {
+          "id": "life-work",
+          "q": "Can I keep working and doing my usual activities?"
+        },
+        {
+          "id": "life-cost",
+          "q": "What will it cost me, and who can help with bills or insurance?"
+        }
+      ]
+    },
+    {
+      "title": "Clinical trials",
+      "items": [
+        {
+          "id": "ct-fit",
+          "q": "Is there a clinical trial that might suit me?"
+        },
+        {
+          "id": "ct-compare",
+          "q": "How does the trial treatment compare with the usual treatment?"
+        },
+        {
+          "id": "ct-tests",
+          "q": "What tests, visits and travel does it involve, and for how long?"
+        },
+        {
+          "id": "ct-risks",
+          "q": "What are the possible side effects and risks?"
+        },
+        {
+          "id": "ct-cost",
+          "q": "Who pays for the treatment, tests and travel?"
+        },
+        {
+          "id": "ct-leave",
+          "q": "What are my other choices, and can I leave the trial later?"
+        }
+      ]
+    }
+  ],
+  "support": [
+    {
+      "country": "Australia",
+      "name": "Cancer Council",
+      "url": "https://www.cancer.org.au/support-and-services/cancer-council-13-11-20",
+      "phone": "13 11 20",
+      "hours": "Monday to Friday, 9am to 5pm (longer in some states)"
+    },
+    {
+      "country": "Canada",
+      "name": "Canadian Cancer Society",
+      "url": "https://cancer.ca/en/living-with-cancer/how-we-can-help/talk-to-an-information-specialist",
+      "phone": "1-888-939-3333",
+      "hours": "See the website for hours"
+    },
+    {
+      "country": "Ireland",
+      "name": "Irish Cancer Society",
+      "url": "https://www.cancer.ie/our-services/support-line",
+      "phone": "1800 200 700",
+      "hours": "Monday to Friday, 9am to 5pm"
+    },
+    {
+      "country": "New Zealand",
+      "name": "Cancer Society of New Zealand",
+      "url": "https://www.cancer.org.nz/how-we-can-help/support-we-offer/cancer-helpline-talk-to-one-of-our-nurses/",
+      "phone": "0800 CANCER (0800 226 237)",
+      "hours": "Monday to Friday, 8.30am to 5pm"
+    },
+    {
+      "country": "United Kingdom",
+      "name": "Macmillan Cancer Support",
+      "url": "https://www.macmillan.org.uk/cancer-information-and-support/get-help/macmillan-support-line",
+      "phone": "0808 808 00 00",
+      "hours": "Every day, 8am to 8pm"
+    },
+    {
+      "country": "United States",
+      "name": "National Cancer Institute",
+      "url": "https://www.cancer.gov/contact",
+      "phone": "1-800-4-CANCER (1-800-422-6237)",
+      "hours": "Monday to Friday, 9am to 9pm Eastern Time"
+    }
+  ],
+  "formats": [
+    {
+      "name": "Macmillan Cancer Support",
+      "url": "https://www.macmillan.org.uk/cancer-information-and-support/get-help/translations-and-other-formats",
+      "text": "cancer information in 16 languages, plus audio, easy read, large print, Braille and British Sign Language."
+    },
+    {
+      "name": "Instituto Nacional del Cáncer (NCI)",
+      "url": "https://www.cancer.gov/espanol/tipos",
+      "text": "cancer types explained in Spanish."
+    }
+  ],
+  "living": [
+    {
+      "title": "Tiredness and other side effects",
+      "icon": "activity",
+      "text": "Fatigue is one of the most common side effects of cancer treatment. It usually eases after treatment ends but can last for months or years. Tell your care team, because there may be ways to help.",
+      "url": "https://www.cancer.gov/about-cancer/treatment/side-effects/fatigue",
+      "source": "National Cancer Institute"
+    },
+    {
+      "title": "Feelings",
+      "icon": "heart",
+      "text": "Sadness, fear and anger are common after a cancer diagnosis. See a doctor if these feelings do not go away. If you think about hurting yourself, get help straight away.",
+      "url": "https://www.cancer.gov/about-cancer/coping/feelings",
+      "source": "National Cancer Institute"
+    },
+    {
+      "title": "Work",
+      "icon": "book",
+      "text": "You may be able to ask your employer for changes such as flexible hours or working from home. Keep a record of what you ask for. The rules differ between countries.",
+      "url": "https://www.cancer.gov/about-cancer/coping/day-to-day/back-to-work",
+      "source": "National Cancer Institute"
+    },
+    {
+      "title": "Money",
+      "icon": "chart",
+      "text": "Ask early for help with insurance and bills, and talk to anyone you owe money to before payments are missed. This source is written for the United States; a helpline can explain what exists in your country.",
+      "url": "https://www.cancer.gov/about-cancer/managing-care/track-care-costs",
+      "source": "National Cancer Institute"
+    },
+    {
+      "title": "For carers",
+      "icon": "shield",
+      "text": "Caring for someone with cancer can be stressful. Keep up with your own check-ups and medicines, accept help, and talk to a doctor if low mood or anxiety lasts more than two weeks.",
+      "url": "https://www.cancer.gov/about-cancer/coping/caregiver-support",
+      "source": "National Cancer Institute"
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Accelerated approval",
+      "match": "accelerated approval",
+      "text": "An early FDA approval based on a result that is likely to predict a real benefit, such as tumors shrinking. The company must then confirm the benefit in further studies.",
+      "url": "https://www.fda.gov/patients/fast-track-breakthrough-therapy-accelerated-approval-priority-review/accelerated-approval",
+      "source": "U.S. FDA"
+    },
+    {
+      "term": "Adjuvant therapy",
+      "match": "adjuvant",
+      "text": "Extra treatment given after the main treatment, to lower the risk of the cancer coming back.",
+      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/adjuvant-therapy",
+      "source": "National Cancer Institute"
+    },
+    {
+      "term": "Antibody-drug conjugate",
+      "match": "antibody[-– ]drug conjugates?",
+      "text": "An antibody joined to a cancer drug. The antibody attaches to certain cells and carries the drug into them.",
+      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/antibody-drug-conjugate",
+      "source": "National Cancer Institute"
+    },
+    {
+      "term": "Biomarker testing",
+      "match": "biomarkers?",
+      "text": "Tests that look for genes, proteins or other markers in a tumor that can help guide treatment.",
+      "url": "https://www.cancer.gov/about-cancer/treatment/types/biomarker-testing-cancer-treatment",
+      "source": "National Cancer Institute"
+    },
+    {
+      "term": "CAR T-cell therapy",
+      "match": "CAR[- ]T",
+      "text": "A patient's own immune cells (T cells) are changed in a laboratory so they attack the cancer, then given back by infusion.",
+      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/car-t-cell-therapy",
+      "source": "National Cancer Institute"
+    },
+    {
+      "term": "EGFR",
+      "match": "EGFR",
+      "text": "A protein involved in cell growth. Changes in it can make some cancer cells divide faster, and some medicines block it.",
+      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/egfr",
+      "source": "National Cancer Institute"
+    },
+    {
+      "term": "HER2",
+      "match": "HER2",
+      "text": "A protein involved in cell growth. Some cancers have too much of it, which can make them grow faster. Testing for it can help plan treatment.",
+      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/her2",
+      "source": "National Cancer Institute"
+    },
+    {
+      "term": "Hormone receptor-positive",
+      "match": "hormone receptor|HR-positive|HR\\+",
+      "text": "The cancer cells have proteins that bind hormones such as estrogen or progesterone, and use them to grow.",
+      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/hormone-receptor-positive",
+      "source": "National Cancer Institute"
+    },
+    {
+      "term": "KRAS",
+      "match": "KRAS",
+      "text": "A gene that helps control cell growth. Changed forms are found in some lung, colorectal and pancreatic cancers, among others.",
+      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/kras-gene",
+      "source": "National Cancer Institute"
+    },
+    {
+      "term": "Metastatic",
+      "match": "metasta(?:tic|sis|ses)",
+      "text": "The cancer has spread from where it started to a distant part of the body.",
+      "url": "https://www.cancer.gov/types/metastatic-cancer",
+      "source": "National Cancer Institute"
+    },
+    {
+      "term": "MSI-H",
+      "match": "MSI-H|microsatellite instability",
+      "text": "Microsatellite instability-high: the cancer cells have many changes in short, repeated pieces of DNA, often because they cannot repair copying mistakes.",
+      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/msi-h-cancer",
+      "source": "National Cancer Institute"
+    },
+    {
+      "term": "Overall survival",
+      "match": "overall survival",
+      "text": "How long people are still alive after diagnosis or after starting treatment. Trials use it to measure how well a treatment works.",
+      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/overall-survival",
+      "source": "National Cancer Institute"
+    },
+    {
+      "term": "PD-L1",
+      "match": "PD-L1",
+      "text": "A protein that acts as a brake on the immune system. Immune checkpoint inhibitors can release that brake.",
+      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/pd-l1",
+      "source": "National Cancer Institute"
+    },
+    {
+      "term": "Progression-free survival",
+      "match": "progression-free survival",
+      "text": "How long people live with the cancer without it getting worse, during and after treatment.",
+      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/progression-free-survival",
+      "source": "National Cancer Institute"
+    },
+    {
+      "term": "Refractory",
+      "match": "refractory",
+      "text": "Cancer that does not respond to treatment, either from the start or after a while.",
+      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/refractory-cancer",
+      "source": "National Cancer Institute"
+    },
+    {
+      "term": "Trial phases",
+      "match": "phase [1-4]\\b",
+      "text": "Early trials (phases 1 and 2) test whether a treatment is safe, including its side effects and dose. Later trials (phases 3 and 4) compare it with the current standard treatment.",
+      "url": "https://www.cancer.gov/research/participate/clinical-trials/how-trials-work",
+      "source": "National Cancer Institute"
+    },
+    {
+      "term": "Unresectable",
+      "match": "unresectable",
+      "text": "Cannot be removed with surgery.",
+      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/unresectable",
+      "source": "National Cancer Institute"
+    }
+  ],
+  "screening": {
+    "breast": {
+      "elsewhere": [
+        {
+          "where": "England",
+          "text": "a mammogram every 3 years from age 50 up to the 71st birthday.",
+          "url": "https://www.nhs.uk/tests-and-treatments/breast-screening-mammogram/who-breast-screening-is-for/",
+          "source": "NHS"
+        },
+        {
+          "where": "European Union",
+          "text": "mammograms are recommended for women aged 50 to 69 and suggested from 45 to 74. Each country decides what it offers.",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=LEGISSUM:4653049",
+          "source": "EUR-Lex, 2022 Council recommendation"
+        }
+      ]
+    },
+    "lung": {
+      "elsewhere": [
+        {
+          "where": "England",
+          "text": "lung checks are for people aged 55 to 74 who have ever smoked.",
+          "url": "https://www.nhs.uk/tests-and-treatments/lung-cancer-screening/",
+          "source": "NHS"
+        },
+        {
+          "where": "European Union",
+          "text": "countries are asked to explore lung screening step by step. Each country decides what it offers.",
+          "url": "https://www.consilium.europa.eu/en/press/press-releases/2022/12/09/council-updates-its-recommendation-to-screen-for-cancer/",
+          "source": "Council of the EU"
+        }
+      ]
+    },
+    "prostate": {
+      "elsewhere": [
+        {
+          "where": "European Union",
+          "text": "countries are asked to explore prostate screening step by step. Each country decides what it offers.",
+          "url": "https://www.consilium.europa.eu/en/press/press-releases/2022/12/09/council-updates-its-recommendation-to-screen-for-cancer/",
+          "source": "Council of the EU"
+        }
+      ]
+    },
+    "colorectal": {
+      "elsewhere": [
+        {
+          "where": "England",
+          "text": "a home stool test (FIT) every 2 years from age 50 to 74.",
+          "url": "https://www.nhs.uk/tests-and-treatments/bowel-cancer-screening/",
+          "source": "NHS"
+        },
+        {
+          "where": "European Union",
+          "text": "a stool test (FIT) is the preferred first test for people aged 50 to 74. Each country decides what it offers.",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=LEGISSUM:4653049",
+          "source": "EUR-Lex, 2022 Council recommendation"
+        }
+      ]
+    },
+    "cervical": {
+      "elsewhere": [
+        {
+          "where": "England",
+          "text": "cervical screening every 5 years from age 25 to 64.",
+          "url": "https://www.nhs.uk/tests-and-treatments/cervical-screening/when-youll-be-invited/",
+          "source": "NHS"
+        },
+        {
+          "where": "European Union",
+          "text": "HPV testing at least every 5 years for women aged 30 to 65. Each country decides what it offers.",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=LEGISSUM:4653049",
+          "source": "EUR-Lex, 2022 Council recommendation"
+        }
+      ]
+    },
+    "liver": {
+      "elsewhere": [
+        {
+          "where": "United States",
+          "text": "the American Association for the Study of Liver Diseases advises ultrasound and an AFP blood test twice a year for people at high risk of liver cancer.",
+          "url": "https://www.aasld.org/hepatocellular-carcinoma-clinical-practice-toolkit",
+          "source": "AASLD"
+        }
+      ]
+    },
+    "pancreatic": {
+      "source": {
+        "name": "US Preventive Services Task Force",
+        "url": "https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/pancreatic-cancer-screening1",
+        "country": "United States"
+      }
+    },
+    "ovarian": {
+      "source": {
+        "name": "US Preventive Services Task Force",
+        "url": "https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/ovarian-cancer-screening",
+        "country": "United States"
+      }
+    },
+    "thyroid": {
+      "source": {
+        "name": "US Preventive Services Task Force",
+        "url": "https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/thyroid-cancer-screening",
+        "country": "United States"
+      }
+    }
+  },
+  "staging": {
+    "breast": {
+      "text": "Staging uses the size of the tumor, whether lymph nodes are affected and whether it has spread, together with the grade and the ER, PR and HER2 results. Stage 0 has not grown into nearby tissue (for example DCIS). Stage IV has spread to distant parts of the body.",
+      "source": "National Cancer Institute",
+      "url": "https://www.cancer.gov/types/breast/stages"
+    },
+    "lung": {
+      "text": "Non-small cell lung cancer goes from stage 0 to stage IV, based on the tumor's size and how far it has spread. Stage IV means it has spread to the other lung, the lining around the lungs or heart, or other parts of the body. Small cell lung cancer is often described as limited or extensive instead.",
+      "source": "National Cancer Institute",
+      "url": "https://www.cancer.gov/types/lung/patient/non-small-cell-lung-treatment-pdq"
+    },
+    "prostate": {
+      "text": "Stages I to IV combine how far the tumor has grown, the PSA level and the Grade Group (based on the Gleason score), which describes how abnormal the cells look. In stages I and II the cancer has not spread beyond the prostate.",
+      "source": "American Cancer Society",
+      "url": "https://www.cancer.org/cancer/types/prostate-cancer/detection-diagnosis-staging/staging.html"
+    },
+    "colorectal": {
+      "text": "Stage 0 means abnormal cells only in the innermost lining. Stages I and II describe how deeply the cancer has grown through the bowel wall, stage III has reached nearby lymph nodes, and stage IV has spread to other parts of the body.",
+      "source": "National Cancer Institute",
+      "url": "https://www.cancer.gov/types/colorectal/patient/colon-treatment-pdq"
+    },
+    "melanoma": {
+      "text": "Early stages depend on how thick the melanoma is, in millimeters, and whether the skin over it is broken (ulcerated). Stage III has reached lymph nodes or nearby skin, and stage IV has spread to other parts of the body.",
+      "source": "National Cancer Institute",
+      "url": "https://www.cancer.gov/types/skin/patient/melanoma-treatment-pdq"
+    },
+    "leukemia": {
+      "text": "Leukemia is not staged like a solid tumor. Acute myeloid leukemia has no standard staging system; doctors look at its subtype and whether it is untreated, in remission or has come back. Chronic lymphocytic leukemia has its own stages, 0 to IV.",
+      "source": "National Cancer Institute",
+      "url": "https://www.cancer.gov/types/leukemia/patient/adult-aml-treatment-pdq"
+    },
+    "lymphoma": {
+      "text": "Stages I to IV depend on how many groups of lymph nodes are affected, whether they are on one or both sides of the diaphragm, and whether the lymphoma has spread outside the lymph system.",
+      "source": "National Cancer Institute",
+      "url": "https://www.cancer.gov/types/lymphoma/patient/adult-nhl-treatment-pdq"
+    },
+    "myeloma": {
+      "text": "Stages I to III are based on blood tests (including beta-2-microglobulin and LDH) and on chromosome changes in the myeloma cells, not on tumor size.",
+      "source": "National Cancer Institute",
+      "url": "https://www.cancer.gov/types/myeloma/patient/myeloma-treatment-pdq"
+    },
+    "pancreatic": {
+      "text": "Alongside stages 0 to IV, doctors ask whether surgery can remove the tumor: resectable, borderline resectable or unresectable. Stage III has reached four or more nearby lymph nodes or major blood vessels, and stage IV has spread to distant parts of the body.",
+      "source": "National Cancer Institute",
+      "url": "https://www.cancer.gov/types/pancreatic/stages"
+    },
+    "ovarian": {
+      "text": "Stage I is only in the ovaries or fallopian tubes. Stage II has spread within the pelvis, stage III to the abdomen or lymph nodes there, and stage IV beyond the abdomen.",
+      "source": "National Cancer Institute",
+      "url": "https://www.cancer.gov/types/ovarian/stages"
+    },
+    "cervical": {
+      "text": "Stage I is only in the cervix. Stage II has reached the upper part of the vagina or tissue around the uterus. Stage III has reached the lower vagina or pelvic wall, causes kidney problems or involves lymph nodes. Stage IV has spread to the bladder or rectum, or further away.",
+      "source": "National Cancer Institute",
+      "url": "https://www.cancer.gov/types/cervical/stages"
+    },
+    "uterine": {
+      "text": "Stage I is only in the uterus. Stage II has reached the connective tissue of the cervix, stage III has spread within the pelvis, and stage IV beyond the pelvis. Grade 3 cells look the most abnormal and carry a higher risk.",
+      "source": "National Cancer Institute",
+      "url": "https://www.cancer.gov/types/uterine/endometrial/stages"
+    },
+    "bladder": {
+      "text": "Stages 0 and I have not grown into the bladder muscle (non-muscle-invasive). Stage II has grown into the muscle, stage III beyond it, and stage IV into the wall of the pelvis or abdomen, or to distant parts of the body. This divide shapes treatment.",
+      "source": "National Cancer Institute",
+      "url": "https://www.cancer.gov/types/bladder/stages"
+    },
+    "kidney": {
+      "text": "Stage I is up to 7 cm and only in the kidney. Stage II is larger than 7 cm but still only in the kidney. Stage III has reached nearby lymph nodes, main blood vessels or fat around the kidney. Stage IV has spread further.",
+      "source": "National Cancer Institute",
+      "url": "https://www.cancer.gov/types/kidney/patient/kidney-treatment-pdq"
+    },
+    "liver": {
+      "text": "Liver cancer is often staged with the Barcelona system (BCLC): stages 0, A and B are in the liver only, stage C is locally advanced and stage D is the most advanced. It also takes into account how well the liver works.",
+      "source": "National Cancer Institute",
+      "url": "https://www.cancer.gov/types/liver/what-is-liver-cancer/stages"
+    },
+    "stomach": {
+      "text": "Stage 0 means abnormal cells only in the innermost lining. Stages I to III describe how deeply the cancer has grown into the stomach wall and how many nearby lymph nodes or organs it has reached. Stage IV has spread to distant parts of the body.",
+      "source": "National Cancer Institute",
+      "url": "https://www.cancer.gov/types/stomach/stages"
+    },
+    "esophageal": {
+      "text": "The two main types, squamous cell carcinoma and adenocarcinoma, are staged separately. The stage depends on how deep the tumor is, lymph nodes and spread, and the grade (1 to 3) can matter too.",
+      "source": "National Cancer Institute",
+      "url": "https://www.cancer.gov/types/esophageal/stages"
+    },
+    "head-neck": {
+      "text": "Staging depends on where the cancer started. Cancers of the middle throat (oropharynx) linked to HPV are staged separately from those that are not, so the same stage number can mean different things.",
+      "source": "National Cancer Institute",
+      "url": "https://www.cancer.gov/types/head-and-neck/patient/adult/oropharyngeal-treatment-pdq"
+    },
+    "thyroid": {
+      "text": "For papillary and follicular thyroid cancer the stage depends on age as well as spread, with different stages for people younger than 55. Anaplastic thyroid cancer is always stage IV because it grows quickly.",
+      "source": "National Cancer Institute",
+      "url": "https://www.cancer.gov/types/thyroid/stages"
+    },
+    "brain": {
+      "text": "Adult brain tumors have no standard staging system. They are graded I to IV by how abnormal the cells look and how fast they are likely to grow.",
+      "source": "National Cancer Institute",
+      "url": "https://www.cancer.gov/types/brain/patient/adult-brain-treatment-pdq"
+    },
+    "sarcoma": {
+      "text": "For soft tissue sarcoma, the stage depends on the tumor's size, its grade (how abnormal the cells look) and whether it has spread. Bone sarcomas are staged differently.",
+      "source": "National Cancer Institute",
+      "url": "https://www.cancer.gov/types/soft-tissue-sarcoma/patient/adult-soft-tissue-treatment-pdq"
+    },
+    "childhood": {
+      "text": "Each childhood cancer has its own system. For example, neuroblastoma is staged L1, L2, M or MS, based on scans before treatment and how far it has spread. Ask which system applies to your child.",
+      "source": "National Cancer Institute",
+      "url": "https://www.cancer.gov/types/neuroblastoma/stages-risk-groups"
+    }
+  }
+}

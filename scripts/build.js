@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Builds the deployable site into _site/: copies site/, points <base> and absolute URLs at the deploy
 // location, prerenders every page to static HTML with headless Chromium (so search engines and no-JS
-// visitors get real content), and writes 404.html, sitemap.xml, robots.txt and Atom feeds of new FDA
-// approvals (feed.xml for the whole site, type/<id>/feed.xml per cancer type).
+// visitors get real content), and writes 404.html, sitemap.xml, robots.txt and Atom feeds: new FDA
+// approvals (feed.xml), new and recruiting trials (trials.xml), each for the whole site and per cancer
+// type (type/<id>/…), and new research per cancer type (type/<id>/research.xml).
 //
 //   SITE_URL=https://example.org/path/ node scripts/build.js
 "use strict";
@@ -99,12 +100,13 @@ function write(rel, content) {
   fs.writeFileSync(file, content);
 }
 
-// ---------------------------------------------------------------- Atom feeds of new FDA approvals
+// ---------------------------------------------------------------- Atom feeds
 const FEED_MAX = 50;
 const xml = (s) => String(s == null ? "" : s)
   .replace(/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, "") // not allowed in XML 1.0
   .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const atomDate = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(d || "") ? d + "T00:00:00Z" : "");
+const newestFirst = (a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id);
 
 // Like app.js: an approval listed for several cancer types is a single entry. Newest first.
 function mergedApprovals(cancers) {
@@ -119,17 +121,44 @@ function mergedApprovals(cancers) {
   return [...merged.values()].filter((a) => atomDate(a.date)).sort((a, b) => b.date.localeCompare(a.date));
 }
 
-function atomFeed({ rel, title, subtitle, page, approvals, names, fallbackDate }) {
-  const items = approvals.slice(0, FEED_MAX);
-  const entries = items.map((a) => [
+const approvalEntry = (page, names) => (a) => ({
+  id: a.url || `${page}#${a.date}-${String(a.drug).toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+  title: `${a.drug} – ${a.types.map((id) => names[id]).join(", ")}`, link: a.url || page, date: a.date, summary: a.text, types: a.types,
+});
+
+// Studies in the "new" and "recruiting" lists, one entry each, dated when they were first posted.
+function trialEntries(cancers, byType) {
+  const merged = new Map();
+  for (const c of cancers) {
+    const u = byType[c.id] || {};
+    for (const t of [].concat(u.newTrials || [], u.trials || [])) {
+      const date = atomDate(t.posted) ? t.posted : t.updated;
+      if (!t.url || !atomDate(date)) continue;
+      const seen = merged.get(t.url);
+      if (seen) { if (!seen.types.includes(c.id)) seen.types.push(c.id); continue; }
+      const facts = [t.status, t.phase, t.ages && "Ages " + t.ages, (t.countries || []).join(", "), t.sponsor && "Sponsor: " + t.sponsor];
+      merged.set(t.url, { id: t.url, title: t.title, link: t.url, date, summary: facts.filter(Boolean).join(" · "), types: [c.id] });
+    }
+  }
+  return [...merged.values()].sort(newestFirst);
+}
+
+// PubMed sometimes gives only the month; Atom needs a full date, so those use the first of the month.
+const paperEntries = (id, byType) => ((byType[id] || {}).research || [])
+  .map((r) => ({ id: r.url, title: r.title, link: r.url, date: /^\d{4}-\d{2}$/.test(r.date || "") ? r.date + "-01" : r.date, summary: [r.kind, r.journal].filter(Boolean).join(" · "), types: [id] }))
+  .filter((e) => e.id && atomDate(e.date)).sort(newestFirst);
+
+function atomFeed({ rel, title, subtitle, page, entries: all, names, fallbackDate }) {
+  const items = all.slice(0, FEED_MAX);
+  const entries = items.map((e) => [
     "  <entry>",
-    `    <id>${xml(a.url || `${page}#${a.date}-${String(a.drug).toLowerCase().replace(/[^a-z0-9]+/g, "-")}`)}</id>`,
-    `    <title>${xml(`${a.drug} – ${a.types.map((id) => names[id]).join(", ")}`)}</title>`,
-    `    <link rel="alternate" type="text/html" href="${xml(a.url || page)}"/>`,
-    `    <published>${atomDate(a.date)}</published>`,
-    `    <updated>${atomDate(a.date)}</updated>`,
-    `    <summary>${xml(a.text)}</summary>`,
-    ...a.types.map((id) => `    <category term="${xml(id)}" label="${xml(names[id])}"/>`),
+    `    <id>${xml(e.id)}</id>`,
+    `    <title>${xml(e.title)}</title>`,
+    `    <link rel="alternate" type="text/html" href="${xml(e.link)}"/>`,
+    `    <published>${atomDate(e.date)}</published>`,
+    `    <updated>${atomDate(e.date)}</updated>`,
+    `    <summary>${xml(e.summary)}</summary>`,
+    ...e.types.map((id) => `    <category term="${xml(id)}" label="${xml(names[id])}"/>`),
     "  </entry>",
   ].join("\n"));
   return [
@@ -140,7 +169,7 @@ function atomFeed({ rel, title, subtitle, page, approvals, names, fallbackDate }
     `  <subtitle>${xml(subtitle)}</subtitle>`,
     `  <link rel="self" type="application/atom+xml" href="${xml(SITE_URL + rel)}"/>`,
     `  <link rel="alternate" type="text/html" href="${xml(page)}"/>`,
-    // The newest approval date, so an unchanged feed is byte-for-byte identical between builds.
+    // The newest entry date, so an unchanged feed is byte-for-byte identical between builds.
     `  <updated>${items.length ? atomDate(items[0].date) : atomDate(fallbackDate)}</updated>`,
     `  <author><name>Beat It</name><uri>${xml(SITE_URL)}</uri></author>`,
     `  <icon>${xml(SITE_URL)}assets/icon-192.png</icon>`,
@@ -150,25 +179,33 @@ function atomFeed({ rel, title, subtitle, page, approvals, names, fallbackDate }
   ].join("\n");
 }
 
-function writeFeeds(cancers, fallbackDate) {
+function writeFeeds(cancers, byType, fallbackDate) {
   const approvals = mergedApprovals(cancers);
+  const trials = trialEntries(cancers, byType);
   const names = Object.fromEntries(cancers.map((c) => [c.id, c.name]));
   const intro = "New medicines and new uses approved by the U.S. Food and Drug Administration, each linked to the official announcement.";
-  write("feed.xml", atomFeed({ rel: "feed.xml", title: "Beat It – new FDA cancer approvals", subtitle: intro, page: SITE_URL,
-    approvals, names, fallbackDate }));
+  const trialIntro = "New and recruiting interventional studies saved by Beat It each week, dated when first posted on ClinicalTrials.gov.";
+  let count = 0;
+  const feed = (rel, options) => { write(rel, atomFeed(Object.assign({ rel, names, fallbackDate }, options))); count++; };
+  feed("feed.xml", { title: "Beat It – new FDA cancer approvals", subtitle: intro, page: SITE_URL, entries: approvals.map(approvalEntry(SITE_URL, names)) });
+  feed("trials.xml", { title: "Beat It – new and recruiting cancer trials", subtitle: trialIntro, page: SITE_URL, entries: trials });
   for (const c of cancers) {
-    write(`type/${c.id}/feed.xml`, atomFeed({ rel: `type/${c.id}/feed.xml`, title: `${c.name} – new FDA approvals | Beat It`,
-      subtitle: intro, page: `${SITE_URL}type/${c.id}/`, approvals: approvals.filter((a) => a.types.includes(c.id)), names,
-      fallbackDate: c.reviewed || fallbackDate }));
+    const page = `${SITE_URL}type/${c.id}/`;
+    const mine = (x) => x.types.includes(c.id);
+    feed(`type/${c.id}/feed.xml`, { title: `${c.name} – new FDA approvals | Beat It`, subtitle: intro, page,
+      entries: approvals.filter(mine).map(approvalEntry(page, names)), fallbackDate: c.reviewed || fallbackDate });
+    feed(`type/${c.id}/trials.xml`, { title: `${c.name} – new and recruiting trials | Beat It`, subtitle: trialIntro, page, entries: trials.filter(mine) });
+    feed(`type/${c.id}/research.xml`, { title: `${c.name} – new research | Beat It`, subtitle: "Newest papers from PubMed, refreshed weekly.", page, entries: paperEntries(c.id, byType) });
   }
-  return 1 + cancers.length;
+  return count;
 }
 
 async function main() {
   const started = Date.now();
   const cancers = JSON.parse(fs.readFileSync(path.join(SRC, "data", "cancers.json"), "utf8"));
-  let generatedAt = "";
-  try { generatedAt = JSON.parse(fs.readFileSync(path.join(SRC, "data", "updates.json"), "utf8")).generatedAt || ""; } catch (_) { /* optional */ }
+  let updates = {};
+  try { updates = JSON.parse(fs.readFileSync(path.join(SRC, "data", "updates.json"), "utf8")) || {}; } catch (_) { /* optional */ }
+  const generatedAt = updates.generatedAt || "";
   const lastmod = (generatedAt || new Date().toISOString()).slice(0, 10);
 
   const shell = copySite();
@@ -206,7 +243,7 @@ async function main() {
   write("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`);
   // Crawlers only read robots.txt at the domain root, so this takes effect with a custom domain.
   write("robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}sitemap.xml\n`);
-  const feeds = writeFeeds(cancers, lastmod);
+  const feeds = writeFeeds(cancers, updates.byType || {}, lastmod);
   console.log(`Built ${routes.length} pages + 404.html and ${feeds} feeds into ${path.relative(ROOT, OUT) || "."}/ for ${SITE_URL} in ${((Date.now() - started) / 1000).toFixed(1)}s`);
 }
 

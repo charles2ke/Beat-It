@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Check that the source links in the curated data files still work.
 
-Requests every https URL in site/data/cancers.json, faq.json and facts.json.
+Requests every https URL in site/data/cancers.json, faq.json, facts.json,
+guide.json and ema.json.
 Links that return 404 or 410 are reported as broken (exit code 1). Other failures
 (403, 429, 5xx, timeouts) are reported as unverified, because some sites block
 automated requests. Hosts are checked in parallel, but requests to the same host
@@ -23,7 +24,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 DATA = Path(__file__).resolve().parent.parent / "site" / "data"
-FILES = ("cancers.json", "faq.json", "facts.json")
+FILES = ("cancers.json", "faq.json", "facts.json", "guide.json", "ema.json")
 USER_AGENT = "beat-it-link-check/1.0 (+https://github.com/charles2ke/beat-it)"
 TIMEOUT = 30
 BROKEN = {404, 410}

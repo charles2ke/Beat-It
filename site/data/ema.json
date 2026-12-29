@@ -1,0 +1,366 @@
+{
+  "checked": "2026-12-29",
+  "medicines": {
+    "Adcetris": {
+      "date": "2012-10-25",
+      "conditional": true,
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/adcetris"
+    },
+    "Akeega": {
+      "date": "2023-04-19",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/akeega"
+    },
+    "Alecensa": {
+      "date": "2017-02-16",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/alecensa"
+    },
+    "Amtagvi": {
+      "note": "not authorised: the company withdrew its EU application on Jul 22, 2025",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/amtagvi"
+    },
+    "Anktiva": {
+      "date": "2026-02-16",
+      "conditional": true,
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/anktiva"
+    },
+    "Aucatzyl": {
+      "date": "2025-07-17",
+      "conditional": true,
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/aucatzyl"
+    },
+    "Augtyro": {
+      "date": "2025-01-13",
+      "conditional": true,
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/augtyro"
+    },
+    "Avmapki Fakzynja Co-pack": {},
+    "Balversa": {
+      "date": "2024-08-22",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/balversa"
+    },
+    "Beqalzi": {
+      "note": "recommended for approval by the EMA on Dec 10, 2026; no authorisation found yet",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/beqalzi"
+    },
+    "Besponsa": {
+      "date": "2017-06-28",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/besponsa"
+    },
+    "Bizengri": {},
+    "Blenrep": {
+      "note": "first authorised Aug 25, 2020 (conditional), not renewed in 2024, authorised again Jul 23, 2025",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/blenrep"
+    },
+    "Blincyto": {
+      "date": "2015-11-23",
+      "conditional": true,
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/blincyto"
+    },
+    "Braftovi": {
+      "date": "2018-09-20",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/braftovi"
+    },
+    "Breyanzi": {
+      "date": "2022-04-04",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/breyanzi"
+    },
+    "Brukinsa": {
+      "date": "2021-11-22",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/brukinsa"
+    },
+    "Cabometyx": {
+      "date": "2016-09-09",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/cabometyx"
+    },
+    "Calquence": {
+      "date": "2020-11-05",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/calquence"
+    },
+    "Darzalex Faspro": {
+      "name": "Darzalex",
+      "date": "2016-05-20",
+      "conditional": true,
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/darzalex"
+    },
+    "Datroway": {
+      "date": "2025-04-04",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/datroway"
+    },
+    "Elahere": {
+      "date": "2024-11-14",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/elahere"
+    },
+    "Emrelis": {},
+    "Enhertu": {
+      "date": "2021-01-18",
+      "conditional": true,
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/enhertu"
+    },
+    "Ensacove": {
+      "name": "Gevalka",
+      "date": "2026-11-16",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/gevalka"
+    },
+    "Epkinly": {
+      "name": "Tepkinly",
+      "date": "2023-09-22",
+      "conditional": true,
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/tepkinly"
+    },
+    "Etcamah": {
+      "date": "2026-07-20",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/etcamah"
+    },
+    "Gomekli": {
+      "name": "Ezmekly",
+      "date": "2025-07-17",
+      "conditional": true,
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/ezmekly"
+    },
+    "Grafapex": {
+      "name": "Trecondi",
+      "date": "2019-06-20",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/trecondi"
+    },
+    "Hernexeos": {},
+    "Hyrnuo": {},
+    "Ibrance": {
+      "date": "2016-11-09",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/ibrance"
+    },
+    "Ibtrozi": {
+      "name": "Talemqi",
+      "note": "recommended for approval by the EMA on Dec 10, 2026; no authorisation found yet",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/talemqi"
+    },
+    "Iclusig": {
+      "date": "2013-07-01",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/iclusig"
+    },
+    "Imdelltra": {
+      "name": "Imdylltra",
+      "date": "2026-05-29",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/imdylltra"
+    },
+    "Imfinzi": {
+      "date": "2018-09-21",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/imfinzi"
+    },
+    "Inlexzo": {},
+    "Inluriyo": {
+      "date": "2026-01-09",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/inluriyo"
+    },
+    "Inqovi": {
+      "name": "Inaqovi",
+      "date": "2023-09-15",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/inaqovi"
+    },
+    "Itovebi": {
+      "date": "2025-07-18",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/itovebi"
+    },
+    "Jaypirca": {
+      "date": "2023-10-30",
+      "conditional": true,
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/jaypirca"
+    },
+    "Jemperli": {
+      "date": "2021-04-21",
+      "conditional": true,
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/jemperli"
+    },
+    "Jideytro": {},
+    "Keytruda": {
+      "date": "2015-07-17",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/keytruda"
+    },
+    "Kisqali": {
+      "date": "2017-08-22",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/kisqali"
+    },
+    "Komzifti": {},
+    "Krazati": {
+      "date": "2024-01-05",
+      "conditional": true,
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/krazati"
+    },
+    "Lazcluze": {
+      "date": "2025-01-20",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/lazcluze"
+    },
+    "Libtayo": {
+      "date": "2019-06-28",
+      "conditional": true,
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/libtayo"
+    },
+    "Lifyorli": {
+      "note": "recommended for approval by the EMA on Sep 17, 2026; no authorisation found yet",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/lifyorli"
+    },
+    "Lumakras": {
+      "name": "Lumykras",
+      "date": "2022-01-06",
+      "conditional": true,
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/lumykras"
+    },
+    "Lutathera": {
+      "date": "2017-09-26",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/lutathera"
+    },
+    "Lynozyfic": {
+      "date": "2025-04-23",
+      "conditional": true,
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/lynozyfic"
+    },
+    "Lyrfigtu": {},
+    "Modeyso": {},
+    "Monjuvi": {
+      "name": "Minjuvi",
+      "date": "2021-08-26",
+      "conditional": true,
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/minjuvi"
+    },
+    "Nubeqa": {
+      "date": "2020-03-27",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/nubeqa"
+    },
+    "Ojemda": {
+      "date": "2026-04-20",
+      "conditional": true,
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/ojemda"
+    },
+    "Onivyde": {
+      "name": "Onivyde pegylated liposomal",
+      "date": "2016-10-14",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/onivyde-pegylated-liposomal"
+    },
+    "Opdivo": {
+      "date": "2015-06-19",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/opdivo"
+    },
+    "Padcev": {
+      "date": "2022-04-13",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/padcev"
+    },
+    "Pluvicto": {
+      "date": "2022-12-09",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/pluvicto"
+    },
+    "Rasonque": {
+      "date": "2026-11-16",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/rasonque"
+    },
+    "Retevmo": {
+      "name": "Retsevmo",
+      "date": "2021-02-11",
+      "conditional": true,
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/retsevmo"
+    },
+    "Revtorpyk": {},
+    "Revuforj": {},
+    "Romvimza": {
+      "date": "2025-09-17",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/romvimza"
+    },
+    "Rubraca": {
+      "date": "2018-05-24",
+      "conditional": true,
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/rubraca"
+    },
+    "Rybrevant": {
+      "date": "2021-12-09",
+      "conditional": true,
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/rybrevant"
+    },
+    "Sarclisa": {
+      "date": "2020-05-30",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/sarclisa"
+    },
+    "Scemblix": {
+      "date": "2022-08-25",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/scemblix"
+    },
+    "Tagrisso": {
+      "date": "2016-02-02",
+      "conditional": true,
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/tagrisso"
+    },
+    "Talzenna": {
+      "date": "2019-06-20",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/talzenna"
+    },
+    "Tecelra": {},
+    "Tecentriq": {
+      "date": "2017-09-21",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/tecentriq"
+    },
+    "Tecvayli": {
+      "date": "2022-08-23",
+      "conditional": true,
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/tecvayli"
+    },
+    "Tepmetko": {
+      "date": "2022-02-16",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/tepmetko"
+    },
+    "Tevimbra": {
+      "date": "2023-09-15",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/tevimbra"
+    },
+    "Tivdak": {
+      "date": "2025-03-28",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/tivdak"
+    },
+    "Tregzi": {},
+    "Trodelvy": {
+      "date": "2021-11-22",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/trodelvy"
+    },
+    "Truqap": {
+      "date": "2024-06-17",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/truqap"
+    },
+    "Tudriqev": {},
+    "Tukysa": {
+      "date": "2021-02-11",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/tukysa"
+    },
+    "Unloxcyt": {},
+    "Vectibix": {
+      "date": "2007-12-03",
+      "conditional": true,
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/vectibix"
+    },
+    "Veppanu": {},
+    "Voranigo": {
+      "date": "2025-09-17",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/voranigo"
+    },
+    "Vyloy": {
+      "date": "2024-09-19",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/vyloy"
+    },
+    "Welireg": {
+      "date": "2025-02-12",
+      "conditional": true,
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/welireg"
+    },
+    "Yervoy": {
+      "date": "2011-07-13",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/yervoy"
+    },
+    "Zegfrovy": {},
+    "Zenbexus": {},
+    "Zepzelca": {
+      "date": "2026-05-29",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/zepzelca"
+    },
+    "Ziihera": {
+      "date": "2025-06-27",
+      "conditional": true,
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/ziihera"
+    },
+    "Zusduri": {}
+  }
+}

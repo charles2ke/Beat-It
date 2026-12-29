@@ -36,6 +36,25 @@ test.describe("without JavaScript", () => {
     await expect(page.locator(".page-tools")).toBeHidden(); // Share and Print need JavaScript
     await shot(page, "type-lung-no-js");
   });
+
+  test("trials are listed in full, and only what works without JavaScript is shown", async ({ page }) => {
+    const byType = JSON.parse(fs.readFileSync(path.join(SITE, "data", "updates.json"), "utf8")).byType;
+    const id = Object.keys(byType).find((k) => (byType[k].trials || []).length) || "";
+    const saved = byType[id];
+    const urls = new Set(["newTrials", "trials", "ongoingTrials"].flatMap((k) => saved[k] || []).map((t) => t.url));
+    await page.goto(`type/${id}/`);
+    await expect(page.locator("#trials .items > li")).toHaveCount(urls.size);
+    await expect(page.locator("#trials .items > li:visible")).toHaveCount(urls.size);
+    await expect(page.locator(".filter-fields")).toBeHidden();
+    await expect(page.locator('[data-action="save"]:visible, [data-action="compare"]:visible, [data-action="print-questions"]:visible')).toHaveCount(0);
+    await expect(page.locator(".review-line")).toContainText("Last reviewed");
+    await expect(page.locator("#ask .checklist input").first()).toBeVisible();
+    await expect(page.locator("#report-link")).toHaveAttribute("href", /issues\/new/);
+    await page.goto("./");
+    await expect(page.locator("#saved")).toBeHidden();
+    await expect(page.locator(".finder")).toBeHidden();
+    await expect(page.locator("#support")).toBeVisible();
+  });
 });
 
 test("unknown paths return the styled 404 page", async ({ page }) => {
@@ -53,9 +72,10 @@ test("unknown paths return the styled 404 page", async ({ page }) => {
   await expect(page).toHaveURL(/\/Beat-It\/type\/lung\/$/);
 });
 
-test("Atom feeds of new FDA approvals are valid and linked from the pages", async ({ page, request }) => {
+test("Atom feeds are valid and linked from the pages", async ({ page, request }) => {
   const lung = CANCERS.find((c) => c.id === "lung");
-  const feeds = [["feed.xml", 0], ["type/lung/feed.xml", Math.min(50, new Set(lung.approvals.map((a) => a.url)).size)]];
+  const feeds = [["feed.xml", 0], ["type/lung/feed.xml", Math.min(50, new Set(lung.approvals.map((a) => a.url)).size)],
+    ["trials.xml", 0], ["type/lung/trials.xml", 0], ["type/lung/research.xml", 0]];
   for (const [rel, count] of feeds) {
     const res = await request.get(rel);
     expect(res.ok()).toBe(true);

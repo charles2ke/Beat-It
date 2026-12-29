@@ -261,7 +261,7 @@ test("print opens the print dialog and prints a light layout even in dark mode",
   await page.addInitScript(() => { window.__printed = 0; window.print = () => { window.__printed += 1; }; });
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/type/lung/");
-  await page.getByRole("button", { name: "Print" }).click();
+  await page.getByRole("button", { name: "Print", exact: true }).click();
   await expect.poll(() => page.evaluate(() => window.__printed)).toBe(1);
 
   await page.emulateMedia({ media: "print", colorScheme: "dark" });
