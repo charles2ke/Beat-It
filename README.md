@@ -1,5 +1,7 @@
 # Beat It 🎗️
 
+[![Sponsor](https://img.shields.io/badge/Sponsor-charles2ke-ea4aaa?logo=githubsponsors)](https://github.com/sponsors/charles2ke)
+
 **Cancer information from trusted sources, updated every week.**
 
 [![CI](https://github.com/charles2ke/Beat-It/actions/workflows/ci.yml/badge.svg)](https://github.com/charles2ke/Beat-It/actions/workflows/ci.yml)
