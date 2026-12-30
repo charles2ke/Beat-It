@@ -134,31 +134,34 @@ function trialEntries(cancers, byType) {
   const merged = new Map();
   for (const c of cancers) {
     const u = byType[c.id] || {};
-    for (const t of [].concat(u.newTrials || [], u.trials || [])) {
-      const published = atomDate(t.posted) ? t.posted : t.updated;
-      const updated = atomDate(t.updated) ? t.updated : published;
-      if (!t.url || !atomDate(published)) continue;
-      const key = t.nctId || t.url;
-      const seen = merged.get(key);
-      if (seen) {
-        if (!seen.types.includes(c.id)) seen.types.push(c.id);
-        if (atomDate(updated) > atomDate(seen.updated)) {
-          const types = seen.types;
-          const published = atomDate(t.posted) ? t.posted : seen.published;
-          const facts = [t.status, t.phase, t.ages && "Ages " + t.ages, (t.countries || []).join(", "), t.sponsor && "Sponsor: " + t.sponsor];
-          Object.assign(seen, {
-            title: t.title, link: t.url, date: published, published, summary: facts.filter(Boolean).join(" · "), updated,
-          }, { types });
+    for (const [group, includeInFeed] of [["newTrials", true], ["trials", true], ["ongoingTrials", false]]) {
+      for (const t of u[group] || []) {
+        if (!t.url) continue;
+        const key = t.nctId || t.url;
+        const posted = atomDate(t.posted) ? t.posted : t.updated;
+        const updated = atomDate(t.updated) ? t.updated : posted;
+        let seen = merged.get(key);
+        if (!seen) {
+          seen = { t, updated, published: "", types: [] };
+          merged.set(key, seen);
+        } else if (atomDate(updated) > atomDate(seen.updated)) {
+          seen.t = t;
+          seen.updated = updated;
+          if (includeInFeed && atomDate(t.posted)) seen.published = t.posted;
         }
-        continue;
+        if (includeInFeed && atomDate(posted)) {
+          if (!seen.published) seen.published = posted;
+          if (!seen.types.includes(c.id)) seen.types.push(c.id);
+        }
       }
-      const facts = [t.status, t.phase, t.ages && "Ages " + t.ages, (t.countries || []).join(", "), t.sponsor && "Sponsor: " + t.sponsor];
-      const id = /^NCT\d{8}$/.test(t.nctId || "") ? `https://clinicaltrials.gov/study/${t.nctId}` : t.url;
-      merged.set(key, { id, title: t.title, link: t.url, date: published, published, updated,
-        summary: facts.filter(Boolean).join(" · "), types: [c.id] });
     }
   }
-  return [...merged.values()].sort(newestFirst);
+  return [...merged.values()].filter((e) => e.types.length && atomDate(e.published)).map(({ t, updated, published, types }) => {
+    const facts = [t.status, t.phase, t.ages && "Ages " + t.ages, (t.countries || []).join(", "), t.sponsor && "Sponsor: " + t.sponsor];
+    const id = /^NCT\d{8}$/.test(t.nctId || "") ? `https://clinicaltrials.gov/study/${t.nctId}` : t.url;
+    return { id, title: t.title, link: t.url, date: published, published, updated,
+      summary: facts.filter(Boolean).join(" · "), types };
+  }).sort(newestFirst);
 }
 
 // PubMed sometimes gives only the month; Atom needs a full date, so those use the first of the month.

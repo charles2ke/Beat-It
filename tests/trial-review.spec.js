@@ -126,3 +126,55 @@ test("type-page groups and filters use the global newest snapshot across cancer 
     await expect(page.locator("#trials .filter-result")).toContainText("1 of the 1 study saved here matches.");
   }
 });
+
+test("modified or cancelled finder clicks do not apply choices in the original tab", async ({ page }) => {
+  for (const event of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }, { cancelled: true }]) {
+    await page.goto("/");
+    const finder = page.locator(".finder");
+    await finder.locator('[name="type"]').selectOption("lung");
+    await finder.locator('[name="country"]').selectOption("Germany");
+    const link = finder.getByRole("link", { name: /matching studies on the lung cancer page/ });
+    await link.evaluate((a, options) => {
+      if (options.cancelled) a.addEventListener("click", (e) => e.preventDefault(), { capture: true, once: true });
+      a.addEventListener("click", (e) => e.preventDefault(), { once: true });
+      a.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ...options }));
+    }, event);
+    await page.locator('.type-grid a[href="type/lung/"]').first().click();
+    await expect(page.locator('#trials .trial-filter [name="country"]')).toHaveValue("");
+    await expect(page.locator("#trials .filter-result")).toBeEmpty();
+  }
+});
+
+test("empty type pages preserve finder choices for a live search", async ({ page }) => {
+  await page.goto("/");
+  const finder = page.locator(".finder");
+  await finder.locator('[name="type"]').selectOption("prostate");
+  await finder.locator('[name="country"]').selectOption("France");
+  await finder.locator('[name="phase"]').selectOption("Phase 2");
+  await finder.locator('[name="status"]').selectOption("Recruiting");
+  await finder.locator('[name="age"]').fill("40");
+  await finder.getByRole("link", { name: /matching studies on the prostate cancer page/ }).click();
+
+  const filters = page.locator("#trials .trial-filter");
+  for (const [name, value] of [["country", "France"], ["phase", "Phase 2"], ["status", "Recruiting"]]) {
+    await expect(filters.locator(`[name="${name}"]`)).toHaveValue(value);
+    await expect(filters.locator(`[name="${name}"] option[value="${value}"]`)).toHaveText(`${value} (0)`);
+  }
+  await expect(filters.locator('[name="age"]')).toHaveValue("40");
+  await expect(filters.locator(".filter-result")).toHaveText("0 of the 0 studies saved here match.");
+  const search = new URL(await filters.getByRole("link", { name: /ClinicalTrials\.gov/ }).getAttribute("href") || "");
+  expect(search.searchParams.get("cond")).toBe("prostate cancer");
+  expect(search.searchParams.get("country")).toBe("France");
+  expect(search.searchParams.get("locStr")).toBe("France");
+  expect(search.searchParams.get("ageRange")).toBe("40y_40y");
+  expect(search.searchParams.get("aggFilters")).toBe("status:rec,phase:2,studyType:int");
+  await expect(page.locator("#trials-new .empty")).toContainText("No studies saved yet.");
+
+  await filters.getByRole("button", { name: "Clear filters" }).click();
+  await expect(filters.locator(".filter-result")).toBeEmpty();
+  await expect(filters.locator('[name="country"]')).toHaveValue("");
+  await expect(filters.locator('[name="age"]')).toHaveValue("");
+  const cleared = new URL(await filters.getByRole("link", { name: /ClinicalTrials\.gov/ }).getAttribute("href") || "");
+  expect(cleared.searchParams.has("country")).toBe(false);
+  expect(cleared.searchParams.has("ageRange")).toBe(false);
+});

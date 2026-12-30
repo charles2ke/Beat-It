@@ -227,7 +227,7 @@
   }
 
   // Ages such as "18 to 75 years", "12 months to 21 years" or "up to 18 years", as years: [from, before].
-  const AGE_UNITS = { year: 1, month: 1 / 12, week: 7 / 365.25, day: 1 / 365.25, hour: 0, minute: 0 };
+  const AGE_UNITS = { year: 1, month: 1 / 12, week: 7 / 365.25, day: 1 / 365.25, hour: 1 / (24 * 365.25), minute: 1 / (60 * 24 * 365.25) };
   function ageRange(ages) {
     const text = String(ages || "").toLowerCase();
     const found = [...text.matchAll(/(\d+(?:\.\d+)?)\s*(year|month|week|day|hour|minute)?/g)];
@@ -1042,7 +1042,9 @@
     const finder = state.trials.length ? el("div", { class: "card reveal finder" }, el("h3", null, el("span", { class: "card-ico" }, icon("search")), "Find trials that may fit"),
       trialFilters({ entries: state.trials, withType: true, initial: earlyChoice(), query: (f) => (f.type ? state.byId[f.type].query : ALL_CANCERS_QUERY), onChange(f, on) {
         const c = state.byId[f.type];
-        go.replaceChildren(...(c ? [el("a", { href: typeHref(c.id, "trials"), onclick() { state.trialChoice = Object.assign({}, f); } },
+        go.replaceChildren(...(c ? [el("a", { href: typeHref(c.id, "trials"), onclick(e) {
+          if (!e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) state.trialChoice = Object.assign({}, f);
+        } },
           "Show the matching studies on the " + c.name.charAt(0).toLowerCase() + c.name.slice(1) + " page")] : on ? ["Choose a cancer type to see the matching studies."] : []));
       } }), go) : null;
     if (finder) finder.classList.add("js-only");
@@ -1243,7 +1245,7 @@
         ? [el("ul", { class: "items" }, research.map(researchItem)),
           el("p", { class: "meta" }, extLink(pubmedSearch(c.query), "More on PubMed", "src-link", true)), el("p", { class: "meta" }, feedLink(feedHref(c.id, "research"), "new research on " + c.name.charAt(0).toLowerCase() + c.name.slice(1)))]
         : el("p", { class: "empty" }, "No recent papers saved yet. ", extLink(pubmedSearch(c.query), "Search PubMed now")))),
-      sec("trials", "Clinical trials", "flask", listed.length ? trialFilters({ entries: listed, query: () => c.query, initial: choice, onChange: filterCards }) : null,
+      sec("trials", "Clinical trials", "flask", trialFilters({ entries: listed, query: () => c.query, initial: choice, onChange: filterCards }),
         el("div", { class: "trial-groups" }, groupCards),
         listed.length ? el("p", { class: "meta" }, feedLink(feedHref(c.id, "trials"), "new and recruiting trials for " + c.name.charAt(0).toLowerCase() + c.name.slice(1))) : null),
       questions.length ? sec("ask", "Questions to ask", "help",

@@ -50,6 +50,34 @@ test("trial snapshots with the same NCT ID merge even when their URLs differ", (
   }
 });
 
+test("trial feeds use the newest snapshot across groups without including ongoing-only studies", () => {
+  const cancers = [{ id: "breast" }, { id: "lung" }];
+  const recruiting = {
+    nctId: "NCT12345678", title: "Recruiting snapshot", url: "https://clinicaltrials.gov/study/NCT12345678",
+    status: "Recruiting", posted: "2020-03-04", updated: "2025-01-10", countries: ["France"],
+  };
+  const ongoing = {
+    ...recruiting, title: "Current snapshot", status: "Active, not recruiting",
+    updated: "2026-02-11", countries: ["Germany"], sponsor: "Current sponsor",
+  };
+  const ongoingOnly = {
+    nctId: "NCT87654321", title: "Ongoing-only study", url: "https://clinicaltrials.gov/study/NCT87654321",
+    status: "Active, not recruiting", posted: "2021-01-01", updated: "2026-02-11",
+  };
+
+  const entries = trialEntries(cancers, {
+    breast: { trials: [recruiting], ongoingTrials: [ongoing] },
+    lung: { ongoingTrials: [ongoingOnly] },
+  });
+
+  expect(entries).toHaveLength(1);
+  expect(entries[0]).toMatchObject({
+    title: "Current snapshot", link: ongoing.url, date: "2020-03-04", published: "2020-03-04",
+    updated: "2026-02-11", types: ["breast"],
+  });
+  expect(entries[0].summary).toMatch(/Active, not recruiting.*Germany.*Current sponsor/);
+});
+
 test("trial Atom timestamps distinguish first posting from modification", () => {
   const entries = trialEntries([{ id: "lung" }], {
     lung: { trials: [{

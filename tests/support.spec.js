@@ -96,6 +96,23 @@ test("the home page trial finder carries its choices to the cancer type page", a
   await expect(shown(page)).toHaveCount(2);
 });
 
+test("age filtering handles hour and minute limits", async ({ page }) => {
+  const infants = [
+    trial(6, "Hours maximum", { ages: "up to 72 hours" }),
+    trial(7, "Minutes maximum", { ages: "up to 90 minutes" }),
+    trial(8, "Hours minimum", { ages: "9000 hours and older" }),
+    trial(9, "Minutes minimum", { ages: "530000 minutes and older" }),
+  ];
+  await page.route("**/data/updates.json", (route) => route.fulfill({ json: { ...FIXTURE, byType: { lung: { trials: infants } } } }));
+  await page.goto("/type/lung/");
+  await field(page, "age").fill("0");
+  await expect(shown(page)).toHaveCount(2);
+  await expect(shown(page)).toContainText(["Hours maximum", "Minutes maximum"]);
+  await field(page, "age").fill("1");
+  await expect(shown(page)).toHaveCount(2);
+  await expect(shown(page)).toContainText(["Hours minimum", "Minutes minimum"]);
+});
+
 test("saved types, trials and papers stay on the device and can be removed", async ({ page }) => {
   const sent = [];
   page.on("request", (r) => { if (r.method() !== "GET" || !r.url().startsWith("http://127.0.0.1")) sent.push(r.url()); });
@@ -199,6 +216,7 @@ test("the review date is shown and pages overdue for review carry a warning", as
 
 test("errors can be reported for a page and for each section", async ({ page }) => {
   await page.goto("/type/lung/");
+  await expect(page.locator("html")).toHaveAttribute("data-ready", "");
   const sections = page.locator(".type-section");
   await expect(sections.locator(".report a")).toHaveCount(await sections.count());
   const url = new URL(await page.locator("#trials .report a").getAttribute("href") || "");
@@ -211,6 +229,7 @@ test("errors can be reported for a page and for each section", async ({ page }) 
 test("every approval names its regulator and country, with EU status alongside", async ({ page }) => {
   for (const id of ["lung", "breast"]) {
     await page.goto(`/type/${id}/`);
+    await expect(page.locator("html")).toHaveAttribute("data-ready", "");
     const approvals = page.locator("#approvals .timeline > li");
     const n = await approvals.count();
     expect(n).toBeGreaterThan(0);
