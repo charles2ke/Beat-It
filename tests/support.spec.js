@@ -218,9 +218,15 @@ test("every approval names its regulator and country, with EU status alongside",
     await expect(approvals.filter({ hasText: "EMA (European Union)" })).toHaveCount(n);
     await expect(page.locator("#approvals")).not.toContainText("not checked");
   }
-  // Every brand named in an approval has been looked up.
-  const brands = CANCERS.flatMap((c) => c.approvals || []).flatMap((a) => [...a.drug.matchAll(/\(([^)]+)\)/g)].map((m) => m[1]));
-  expect(brands.filter((b) => !EMA.medicines[b])).toEqual([]);
+  // Track approvals without a lookup, including names without a bracketed brand.
+  const names = CANCERS.flatMap((c) => c.approvals || []).flatMap((a) => {
+    const brands = [...a.drug.matchAll(/\(([^)]+)\)/g)].map((m) => m[1]);
+    return brands.length ? brands : [a.drug];
+  });
+  expect([...new Set(names.filter((name) => !Object.hasOwn(EMA.medicines, name)))]).toEqual(["Penpulimab-kcqx"]);
+  await page.goto("/type/head-neck/");
+  const generic = page.locator("#approvals .timeline > li").filter({ hasText: "Penpulimab-kcqx" });
+  await expect(generic).toContainText("EMA (European Union): Penpulimab-kcqx not checked");
 });
 
 test("every cancer type names the country or lack of one for screening, and explains staging", async ({ page }) => {

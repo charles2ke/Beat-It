@@ -332,6 +332,13 @@
     return el("button", { type: "button", class: "mini js-only", "data-action": "compare", "data-id": key,
       "aria-pressed": state.compare.some((x) => trialKey(x) === key) ? "true" : "false", "aria-label": "Compare " + t.title }, icon("grid"), el("span", null, "Compare"));
   }
+  let compareBarObserver;
+  function syncCompareBarLayout(bar) {
+    const active = !bar.hidden;
+    doc.body.classList.toggle("compare-active", active);
+    doc.documentElement.classList.toggle("compare-active", active);
+    doc.documentElement.style.setProperty("--compare-bar-height", `${active ? bar.getBoundingClientRect().height : 0}px`);
+  }
   function setCompare(list) {
     state.compare = list;
     const keys = list.map(trialKey);
@@ -343,10 +350,15 @@
         el("button", { type: "button", class: "btn primary", "data-action": "compare-open" }, "Compare side by side"),
         el("button", { type: "button", class: "btn", "data-action": "compare-clear" }, "Clear"));
       doc.body.append(bar);
+      if (typeof ResizeObserver !== "undefined") {
+        compareBarObserver = new ResizeObserver(() => syncCompareBarLayout(bar));
+        compareBarObserver.observe(bar);
+      }
     }
     bar.hidden = !list.length;
     $("span", bar).textContent = list.length === 1 ? "1 trial chosen. Choose one more to compare." : list.length ? "2 trials chosen." : "";
     $('[data-action="compare-open"]', bar).hidden = list.length < 2;
+    syncCompareBarLayout(bar);
   }
   function toggleCompare(key) {
     const t = comparable.get(key);
@@ -673,11 +685,11 @@
   // Every approval names the regulator and where its decision applies.
   const REGULATORS = { FDA: "FDA (United States)", EMA: "EMA (European Union)", MHRA: "MHRA (United Kingdom)" };
   const regulator = (a) => REGULATORS[a.source] || a.source || host(a.url);
-  // First EU authorisation of the medicines (brand names in brackets) in an FDA approval.
+  // First EU authorisation of the medicines in an FDA approval.
   function euStatus(a) {
-    const meds = state.ema.medicines;
+    const meds = state.ema.medicines || {};
     const brands = [...String(a.drug).matchAll(/\(([^)]+)\)/g)].map((m) => m[1]);
-    if (!meds || !brands.length) return null;
+    if (!brands.length) brands.push(a.drug);
     return el("p", { class: "meta eu" }, el("b", null, "EMA (European Union): "), brands.map((brand, i) => {
       const m = Object.prototype.hasOwnProperty.call(meds, brand) ? meds[brand] : null;
       const name = m && m.name ? m.name + " (" + brand + " in the US)" : brand;
@@ -703,7 +715,7 @@
   }
   function reportHref(page, part, path) {
     return REPO + "/issues/new?" + new URLSearchParams({ title: "Content error: " + page + (part ? " – " + part : ""),
-      body: "Page: " + SITE + path + "\nSection: " + (part || "whole page") + "\n\nWhat is wrong?\n\n\nA source for the correct information (link):\n\n\n" +
+      body: "Page: " + new URL(path, SITE).href + "\nSection: " + (part || "whole page") + "\n\nWhat is wrong?\n\n\nA source for the correct information (link):\n\n\n" +
         "This report is public. Please do not include personal or health details." });
   }
   const reportLink = (page, part, path) => el("p", { class: "report" }, el("a", { href: reportHref(page, part, path), target: "_blank", rel: "noopener noreferrer",
@@ -770,6 +782,7 @@
       ["status", "Status", uniq((e) => e.t.status).map((x) => [x, x])],
     ].filter(Boolean);
     const selects = fields.map(([key, label, options]) => {
+      if (key !== "type" && f[key] && !options.some(([value]) => value === f[key])) options.push([f[key], f[key]]);
       const select = el("select", { name: key }, el("option", { value: "" }, "Any"), options.map(([value, text]) => el("option", { value, "data-label": text }, text)));
       select.value = f[key];
       if (select.selectedIndex < 0) { select.value = ""; f[key] = ""; }
@@ -889,10 +902,19 @@
   }
   // A type's saved studies by group, each study only in the first group that lists it (new, recruiting, ongoing).
   function typeTrialGroups(u) {
+    const groups = TRIAL_GROUPS.map((g) => records(u[g.key]));
+    const latest = new Map();
+    groups.flat().forEach((t) => {
+      const key = trialKey(t);
+      if (!latest.has(key) || trialUpdated(t) > trialUpdated(latest.get(key))) latest.set(key, t);
+    });
+    // collectTrials() resolves duplicate snapshots across all cancer types for the home finder.
+    state.trials.forEach((e) => latest.set(trialKey(e.t), e.t));
     const seen = new Map();
-    return TRIAL_GROUPS.map((g) => {
-      const all = records(u[g.key]);
-      const items = all.filter((t) => !seen.has(trialKey(t)) && seen.set(trialKey(t), g));
+    return TRIAL_GROUPS.map((g, index) => {
+      const all = groups[index];
+      const items = all.filter((t) => !seen.has(trialKey(t)) && seen.set(trialKey(t), g))
+        .map((t) => latest.get(trialKey(t)));
       return { g, items, shownIn: all.length && !items.length ? seen.get(trialKey(all[0])) : null };
     });
   }
@@ -1359,7 +1381,8 @@
     const org = { "@type": "Organization", "@id": SITE + "#org", name: SITE_NAME, url: SITE, logo: SITE + "assets/icon-512.png", sameAs: [REPO] };
     const modified = state.updates.generatedAt || undefined;
     const typeRoute = r.name === "type" ? state.byId[r.id] : null;
-    $("#report-link").href = reportHref(typeRoute ? typeRoute.name : r.name === "home" ? "Home page" : "Site", "", typeRoute ? typeHref(typeRoute.id) : "");
+    $("#report-link").href = reportHref(typeRoute ? typeRoute.name : r.name === "home" ? "Home page" : "Site", "",
+      typeRoute ? typeHref(typeRoute.id) : location.pathname + location.search);
     if (r.name === "home") {
       ld = [website, org,
         { "@type": "MedicalWebPage", "@id": SITE + "#webpage", url: SITE, name: title, description: desc, inLanguage: "en",

@@ -177,6 +177,42 @@ test("ticks and trial filters chosen before the data has loaded are kept", async
   await expect(box).toBeChecked();
 });
 
+test("prerendered save and compare controls wait for loaded state", async ({ page }) => {
+  let release;
+  const loaded = new Promise((resolve) => { release = resolve; });
+  await page.addInitScript(() => localStorage.setItem("beat-it-saved", JSON.stringify([
+    { id: "type:lung", kind: "type", title: "Lung cancer", url: "https://example.org/type/lung/" },
+  ])));
+  await page.route("**/data/faq.json", async (route) => { await loaded; await route.continue(); });
+  await page.goto("type/lung/");
+  const saved = page.getByRole("button", { name: "Save Lung cancer", exact: true });
+  const trialSave = page.locator('#trials [data-action="save"]').first();
+  const compare = page.locator('#trials [data-action="compare"]').first();
+  await expect(saved).toBeDisabled();
+  await expect(trialSave).toBeDisabled();
+  await expect(compare).toBeDisabled();
+  release();
+  await expect(page.locator("html")).toHaveAttribute("data-ready", "");
+  await expect(saved).toBeEnabled();
+  await expect(saved).toHaveAttribute("aria-pressed", "true");
+  await expect(saved).toContainText("Saved");
+  await expect(trialSave).toBeEnabled();
+  await expect(compare).toBeEnabled();
+  await trialSave.click();
+  await expect(trialSave).toHaveAttribute("aria-pressed", "true");
+  await compare.click();
+  await expect(compare).toHaveAttribute("aria-pressed", "true");
+});
+
+test("error reports retain non-type routes and queries under the base path", async ({ page }) => {
+  for (const route of ["?q=lung", "no/such/page/?source=test"]) {
+    await page.goto(route);
+    await expect(page.locator("html")).toHaveAttribute("data-ready", "");
+    const report = new URL(await page.locator("#report-link").getAttribute("href") || "");
+    expect(report.searchParams.get("body")).toContain("Page: https://charles2ke.github.io/Beat-It/" + route + "\n");
+  }
+});
+
 test("prerendered content stays readable if the data fails to load", async ({ page }) => {
   await page.route("**/data/faq.json", (route) => route.abort());
   await page.goto("type/lung/");

@@ -126,6 +126,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--topbar-h) + 4.5rem); }
+html.compare-active { scroll-padding-bottom: calc(var(--compare-bar-height, 0px) + 2rem); }
 body {
   margin: 0;
   overflow-wrap: break-word;
@@ -137,6 +138,8 @@ body {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
+body.compare-active { padding-bottom: calc(var(--compare-bar-height, 0px) + 2rem); }
+body.compare-active .to-top { bottom: calc(var(--compare-bar-height, 0px) + 2rem); }
 a { color: var(--brand-ink); text-underline-offset: .18em; text-decoration-thickness: .08em; }
 a:hover { text-decoration-thickness: .14em; }
 h1, h2, h3, h4 { line-height: 1.2; letter-spacing: -.02em; }

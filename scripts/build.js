@@ -10,7 +10,6 @@
 const fs = require("fs");
 const http = require("http");
 const path = require("path");
-const { chromium } = require("@playwright/test");
 
 const ROOT = path.resolve(__dirname, "..");
 const SRC = path.join(ROOT, "site");
@@ -83,6 +82,7 @@ async function prerender(browser, origin, route) {
       list.hidden = true;
       list.replaceChildren();
       document.getElementById("q").setAttribute("aria-expanded", "false");
+      document.querySelectorAll('button[data-action="save"], button[data-action="compare"]').forEach((button) => { button.disabled = true; });
       return "<!doctype html>\n" + d.outerHTML + "\n";
     });
     if (problems.length) throw new Error(problems.join("\n"));
@@ -105,7 +105,10 @@ const FEED_MAX = 50;
 const xml = (s) => String(s == null ? "" : s)
   .replace(/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, "") // not allowed in XML 1.0
   .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const atomDate = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(d || "") ? d + "T00:00:00Z" : "");
+const atomDate = (d) => {
+  const date = /^\d{4}-\d{2}$/.test(d || "") ? d + "-01" : d;
+  return /^\d{4}-\d{2}-\d{2}$/.test(date || "") ? date + "T00:00:00Z" : "";
+};
 const newestFirst = (a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id);
 
 // Like app.js: an approval listed for several cancer types is a single entry. Newest first.
@@ -126,18 +129,33 @@ const approvalEntry = (page, names) => (a) => ({
   title: `${a.drug} – ${a.types.map((id) => names[id]).join(", ")}`, link: a.url || page, date: a.date, summary: a.text, types: a.types,
 });
 
-// Studies in the "new" and "recruiting" lists, one entry each, dated when they were first posted.
+// Studies in the "new" and "recruiting" lists, one entry each, published when first posted.
 function trialEntries(cancers, byType) {
   const merged = new Map();
   for (const c of cancers) {
     const u = byType[c.id] || {};
     for (const t of [].concat(u.newTrials || [], u.trials || [])) {
-      const date = atomDate(t.posted) ? t.posted : t.updated;
-      if (!t.url || !atomDate(date)) continue;
-      const seen = merged.get(t.url);
-      if (seen) { if (!seen.types.includes(c.id)) seen.types.push(c.id); continue; }
+      const published = atomDate(t.posted) ? t.posted : t.updated;
+      const updated = atomDate(t.updated) ? t.updated : published;
+      if (!t.url || !atomDate(published)) continue;
+      const key = t.nctId || t.url;
+      const seen = merged.get(key);
+      if (seen) {
+        if (!seen.types.includes(c.id)) seen.types.push(c.id);
+        if (atomDate(updated) > atomDate(seen.updated)) {
+          const types = seen.types;
+          const published = atomDate(t.posted) ? t.posted : seen.published;
+          const facts = [t.status, t.phase, t.ages && "Ages " + t.ages, (t.countries || []).join(", "), t.sponsor && "Sponsor: " + t.sponsor];
+          Object.assign(seen, {
+            title: t.title, link: t.url, date: published, published, summary: facts.filter(Boolean).join(" · "), updated,
+          }, { types });
+        }
+        continue;
+      }
       const facts = [t.status, t.phase, t.ages && "Ages " + t.ages, (t.countries || []).join(", "), t.sponsor && "Sponsor: " + t.sponsor];
-      merged.set(t.url, { id: t.url, title: t.title, link: t.url, date, summary: facts.filter(Boolean).join(" · "), types: [c.id] });
+      const id = /^NCT\d{8}$/.test(t.nctId || "") ? `https://clinicaltrials.gov/study/${t.nctId}` : t.url;
+      merged.set(key, { id, title: t.title, link: t.url, date: published, published, updated,
+        summary: facts.filter(Boolean).join(" · "), types: [c.id] });
     }
   }
   return [...merged.values()].sort(newestFirst);
@@ -150,13 +168,17 @@ const paperEntries = (id, byType) => ((byType[id] || {}).research || [])
 
 function atomFeed({ rel, title, subtitle, page, entries: all, names, fallbackDate }) {
   const items = all.slice(0, FEED_MAX);
+  const latestUpdate = all.reduce((latest, e) => {
+    const date = atomDate(e.updated) || atomDate(e.published) || atomDate(e.date);
+    return date > latest ? date : latest;
+  }, "");
   const entries = items.map((e) => [
     "  <entry>",
     `    <id>${xml(e.id)}</id>`,
     `    <title>${xml(e.title)}</title>`,
     `    <link rel="alternate" type="text/html" href="${xml(e.link)}"/>`,
-    `    <published>${atomDate(e.date)}</published>`,
-    `    <updated>${atomDate(e.date)}</updated>`,
+    `    <published>${atomDate(e.published) || atomDate(e.date)}</published>`,
+    `    <updated>${atomDate(e.updated) || atomDate(e.published) || atomDate(e.date)}</updated>`,
     `    <summary>${xml(e.summary)}</summary>`,
     ...e.types.map((id) => `    <category term="${xml(id)}" label="${xml(names[id])}"/>`),
     "  </entry>",
@@ -169,8 +191,8 @@ function atomFeed({ rel, title, subtitle, page, entries: all, names, fallbackDat
     `  <subtitle>${xml(subtitle)}</subtitle>`,
     `  <link rel="self" type="application/atom+xml" href="${xml(SITE_URL + rel)}"/>`,
     `  <link rel="alternate" type="text/html" href="${xml(page)}"/>`,
-    // The newest entry date, so an unchanged feed is byte-for-byte identical between builds.
-    `  <updated>${items.length ? atomDate(items[0].date) : atomDate(fallbackDate)}</updated>`,
+    // The latest modification date, so an unchanged feed is byte-for-byte identical between builds.
+    `  <updated>${latestUpdate || atomDate(fallbackDate)}</updated>`,
     `  <author><name>Beat It</name><uri>${xml(SITE_URL)}</uri></author>`,
     `  <icon>${xml(SITE_URL)}assets/icon-192.png</icon>`,
     ...entries,
@@ -201,6 +223,7 @@ function writeFeeds(cancers, byType, fallbackDate) {
 }
 
 async function main() {
+  const { chromium } = require("@playwright/test");
   const started = Date.now();
   const cancers = JSON.parse(fs.readFileSync(path.join(SRC, "data", "cancers.json"), "utf8"));
   let updates = {};
@@ -247,7 +270,11 @@ async function main() {
   console.log(`Built ${routes.length} pages + 404.html and ${feeds} feeds into ${path.relative(ROOT, OUT) || "."}/ for ${SITE_URL} in ${((Date.now() - started) / 1000).toFixed(1)}s`);
 }
 
-main().catch((err) => {
-  console.error(err.stack || err.message);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((err) => {
+    console.error(err.stack || err.message);
+    process.exit(1);
+  });
+}
+
+module.exports = { trialEntries, atomFeed };
