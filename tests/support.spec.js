@@ -205,10 +205,12 @@ test("the questions checklist remembers ticks and prints on its own", async ({ p
 });
 
 test("the review date is shown and pages overdue for review carry a warning", async ({ page }) => {
+  const reviewed = Date.parse(CANCERS.find((c) => c.id === "lung").reviewed + "T00:00:00Z");
+  await page.clock.setFixedTime(new Date(reviewed + 180 * 864e5));
   await page.goto("/type/lung/");
   await expect(page.locator(".review-line")).toContainText("Last reviewed");
   await expect(page.locator(".review-line.stale")).toHaveCount(0);
-  await page.clock.setFixedTime(new Date("2027-08-01T12:00:00Z"));
+  await page.clock.setFixedTime(new Date(reviewed + 181 * 864e5));
   await page.reload();
   await expect(page.locator(".review-line.stale")).toContainText("overdue for review");
   await shot(page, "overdue-review");
@@ -273,6 +275,9 @@ test("new sections fit a 320 px screen", async ({ page }) => {
   for (const route of ["/", "/type/lung/"]) {
     await page.goto(route);
     await expect(page.locator("html")).toHaveAttribute("data-ready", "");
+    const controls = page.locator(route === "/" ? ".finder .field select, .finder .field input" : "#trials .field select, #trials .field input");
+    expect(await controls.count()).toBeGreaterThan(0);
+    for (const control of await controls.all()) await expect(control).toHaveCSS("font-size", "16px");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   }
   await page.getByRole("button", { name: "Compare " + FRANCE.title, exact: true }).click();

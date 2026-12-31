@@ -613,7 +613,7 @@ details.trial-summary p { margin: .35rem 0 0; max-width: 75ch; color: var(--text
 
 /* trial filters, saved items, comparison, checklist, glossary */
 .field { display: grid; gap: .25rem; font-size: .82rem; font-weight: 650; color: var(--text-2); min-width: 0; }
-.field select, .field input { font: inherit; font-size: .95rem; font-weight: 500; width: 100%; min-width: 0; min-height: 42px; padding: .45rem .6rem; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
+.field select, .field input { font: inherit; font-size: 1rem; font-weight: 500; width: 100%; min-width: 0; min-height: 42px; padding: .45rem .6rem; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
 .filter-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: .75rem; align-items: end; }
 .trial-filter { margin-bottom: 1.1rem; }
 .filter-result { margin: .75rem 0 .25rem; font-weight: 650; }

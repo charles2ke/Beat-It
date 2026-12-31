@@ -292,12 +292,17 @@
     if (!had && !saveable.has(id)) return; // prerendered button, data not loaded yet
     const next = had ? list.filter((x) => x.id !== id) : list.concat(saveable.get(id));
     if (!writeList(SAVED_KEY, next)) { setStatus("This browser does not allow saving on this device.", true); return; }
-    $$('button[data-action="save"]').filter((b) => b.getAttribute("data-id") === id).forEach((b) => {
-      b.setAttribute("aria-pressed", had ? "false" : "true");
-      $("span", b).textContent = had ? "Save" : "Saved";
-    });
+    syncSavedUI();
     setStatus(had ? "Removed from your saved items." : "Saved on this device. See “Saved” on the home page.");
-    const box = $("#saved-list");
+  }
+  function syncSavedUI() {
+    const saved = new Set(savedItems().map((x) => x.id));
+    $$('button[data-action="save"]').forEach((b) => {
+      const on = saved.has(b.getAttribute("data-id"));
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      $("span", b).textContent = on ? "Saved" : "Save";
+    });
+    const box = state.ready && $("#saved-list");
     if (box) {
       const inside = box.contains(doc.activeElement);
       box.replaceChildren(...savedContent());
@@ -758,6 +763,9 @@
     if (!box.matches(".checklist input")) return;
     const rest = readList(ASKED_KEY).filter((id) => id !== box.value);
     writeList(ASKED_KEY, box.checked ? rest.concat(box.value) : rest);
+  }
+  function onStorage(e) {
+    if (e.key === SAVED_KEY || e.key === null) syncSavedUI();
   }
 
   // Choices made in the prerendered filters while the data was loading.
@@ -1754,6 +1762,7 @@
     doc.addEventListener("click", onLinkClick);
     doc.addEventListener("click", onToolClick);
     doc.addEventListener("change", onTick);
+    window.addEventListener("storage", onStorage);
     window.addEventListener("beforeprint", openSummariesForPrint);
     window.addEventListener("afterprint", closeSummariesAfterPrint);
     $("#search-form").addEventListener("submit", (e) => {
