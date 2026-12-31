@@ -36,6 +36,25 @@ test.describe("without JavaScript", () => {
     await expect(page.locator(".page-tools")).toBeHidden(); // Share and Print need JavaScript
     await shot(page, "type-lung-no-js");
   });
+
+  test("trials are listed in full, and only what works without JavaScript is shown", async ({ page }) => {
+    const byType = JSON.parse(fs.readFileSync(path.join(SITE, "data", "updates.json"), "utf8")).byType;
+    const id = Object.keys(byType).find((k) => (byType[k].trials || []).length) || "";
+    const saved = byType[id];
+    const urls = new Set(["newTrials", "trials", "ongoingTrials"].flatMap((k) => saved[k] || []).map((t) => t.url));
+    await page.goto(`type/${id}/`);
+    await expect(page.locator("#trials .items > li")).toHaveCount(urls.size);
+    await expect(page.locator("#trials .items > li:visible")).toHaveCount(urls.size);
+    await expect(page.locator(".filter-fields")).toBeHidden();
+    await expect(page.locator('[data-action="save"]:visible, [data-action="compare"]:visible, [data-action="print-questions"]:visible')).toHaveCount(0);
+    await expect(page.locator(".review-line")).toContainText("Last reviewed");
+    await expect(page.locator("#ask .checklist input").first()).toBeVisible();
+    await expect(page.locator("#report-link")).toHaveAttribute("href", /issues\/new/);
+    await page.goto("./");
+    await expect(page.locator("#saved")).toBeHidden();
+    await expect(page.locator(".finder")).toBeHidden();
+    await expect(page.locator("#support")).toBeVisible();
+  });
 });
 
 test("unknown paths return the styled 404 page", async ({ page }) => {
@@ -53,9 +72,10 @@ test("unknown paths return the styled 404 page", async ({ page }) => {
   await expect(page).toHaveURL(/\/Beat-It\/type\/lung\/$/);
 });
 
-test("Atom feeds of new FDA approvals are valid and linked from the pages", async ({ page, request }) => {
+test("Atom feeds are valid and linked from the pages", async ({ page, request }) => {
   const lung = CANCERS.find((c) => c.id === "lung");
-  const feeds = [["feed.xml", 0], ["type/lung/feed.xml", Math.min(50, new Set(lung.approvals.map((a) => a.url)).size)]];
+  const feeds = [["feed.xml", 0], ["type/lung/feed.xml", Math.min(50, new Set(lung.approvals.map((a) => a.url)).size)],
+    ["trials.xml", 0], ["type/lung/trials.xml", 0], ["type/lung/research.xml", 0]];
   for (const [rel, count] of feeds) {
     const res = await request.get(rel);
     expect(res.ok()).toBe(true);
@@ -136,6 +156,61 @@ test("links and searches work before the data has loaded", async ({ page }) => {
   release();
   await expect(page).toHaveURL(/\/Beat-It\/\?q=tamoxifen$/);
   await expect(page.locator("#results .result").first()).toContainText("Tamoxifen");
+});
+
+test("ticks and trial filters chosen before the data has loaded are kept", async ({ page }) => {
+  let release;
+  const loaded = new Promise((resolve) => { release = resolve; });
+  await page.route("**/data/faq.json", async (route) => { await loaded; await route.continue(); });
+  await page.goto("type/lung/");
+  const box = page.locator("#ask .checklist input").nth(2);
+  const age = page.locator('#trials [name="age"]');
+  await box.check();
+  await age.fill("12");
+  await expect(page.locator("html")).not.toHaveAttribute("data-ready", "");
+  release();
+  await expect(page.locator("html")).toHaveAttribute("data-ready", "");
+  await expect(box).toBeChecked();
+  await expect(age).toHaveValue("12");
+  await expect(page.locator("#trials .filter-result")).toContainText("saved here");
+  await page.reload();
+  await expect(box).toBeChecked();
+});
+
+test("prerendered save and compare controls wait for loaded state", async ({ page }) => {
+  let release;
+  const loaded = new Promise((resolve) => { release = resolve; });
+  await page.addInitScript(() => localStorage.setItem("beat-it-saved", JSON.stringify([
+    { id: "type:lung", kind: "type", title: "Lung cancer", url: "https://example.org/type/lung/" },
+  ])));
+  await page.route("**/data/faq.json", async (route) => { await loaded; await route.continue(); });
+  await page.goto("type/lung/");
+  const saved = page.getByRole("button", { name: "Save Lung cancer", exact: true });
+  const trialSave = page.locator('#trials [data-action="save"]').first();
+  const compare = page.locator('#trials [data-action="compare"]').first();
+  await expect(saved).toBeDisabled();
+  await expect(trialSave).toBeDisabled();
+  await expect(compare).toBeDisabled();
+  release();
+  await expect(page.locator("html")).toHaveAttribute("data-ready", "");
+  await expect(saved).toBeEnabled();
+  await expect(saved).toHaveAttribute("aria-pressed", "true");
+  await expect(saved).toContainText("Saved");
+  await expect(trialSave).toBeEnabled();
+  await expect(compare).toBeEnabled();
+  await trialSave.click();
+  await expect(trialSave).toHaveAttribute("aria-pressed", "true");
+  await compare.click();
+  await expect(compare).toHaveAttribute("aria-pressed", "true");
+});
+
+test("error reports retain non-type routes and queries under the base path", async ({ page }) => {
+  for (const route of ["?q=lung", "no/such/page/?source=test"]) {
+    await page.goto(route);
+    await expect(page.locator("html")).toHaveAttribute("data-ready", "");
+    const report = new URL(await page.locator("#report-link").getAttribute("href") || "");
+    expect(report.searchParams.get("body")).toContain("Page: https://charles2ke.github.io/Beat-It/" + route + "\n");
+  }
 });
 
 test("prerendered content stays readable if the data fails to load", async ({ page }) => {

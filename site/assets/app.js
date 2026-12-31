@@ -19,8 +19,8 @@
   const REPO = "https://github.com/charles2ke/Beat-It";
 
   const state = {
-    cancers: [], faq: [], facts: null, updates: { byType: {}, news: [] },
-    byId: {}, docs: [], vocab: new Map(), vocabKeys: [], approvals: [], trials: [], ready: false, route: null, key: "",
+    cancers: [], faq: [], facts: null, guide: {}, ema: {}, updates: { byType: {}, news: [] },
+    byId: {}, docs: [], vocab: new Map(), vocabKeys: [], approvals: [], trials: [], compare: [], trialChoice: null, ready: false, route: null, key: "",
   };
 
   // ---------------------------------------------------------------- icons
@@ -47,6 +47,8 @@
     share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
     print: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
     rss: '<path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/>',
+    bookmark: '<path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4Z"/>',
+    flag: '<path d="M5 21V4M5 4h12l-2 4 2 4H5"/>',
     pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.5"/>',
   };
   const SVG_NS = "http://www.w3.org/2000/svg";
@@ -112,7 +114,7 @@
   const pubmedSearch = (q) => "https://pubmed.ncbi.nlm.nih.gov/?" + new URLSearchParams({ term: q, sort: "date" });
   const trialsSearch = (q) => "https://clinicaltrials.gov/search?" + new URLSearchParams({ cond: q, aggFilters: "status:rec" });
   const pmcHref = (id) => (/^PMC\d+$/.test(String(id || "")) ? "https://pmc.ncbi.nlm.nih.gov/articles/" + id + "/" : "");
-  const feedHref = (id) => (id ? typeHref(id) : "") + "feed.xml";
+  const feedHref = (id, name) => (id ? typeHref(id) : "") + (name || "feed") + ".xml";
   const strings = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string" && x) : []);
 
   function parseDate(s) {
@@ -222,6 +224,176 @@
       }
     }
     return [...map.values()];
+  }
+
+  // Ages such as "18 to 75 years", "12 months to 21 years" or "up to 18 years", as years: [from, before].
+  const AGE_UNITS = { year: 1, month: 1 / 12, week: 7 / 365.25, day: 1 / 365.25, hour: 1 / (24 * 365.25), minute: 1 / (60 * 24 * 365.25) };
+  function ageRange(ages) {
+    const text = String(ages || "").toLowerCase();
+    const found = [...text.matchAll(/(\d+(?:\.\d+)?)\s*(year|month|week|day|hour|minute)?/g)];
+    if (!found.length) return [0, Infinity];
+    const last = found[found.length - 1][2] || "year";
+    const from = (m) => m[1] * AGE_UNITS[m[2] || last];
+    const before = (m) => (Number(m[1]) + 1) * AGE_UNITS[m[2] || last]; // "75 years" lasts until the 76th birthday
+    if (found.length > 1) return [from(found[0]), before(found[1])];
+    return /up to|younger/.test(text) ? [0, before(found[0])] : /older|and over/.test(text) ? [from(found[0]), Infinity] : [from(found[0]), before(found[0])];
+  }
+  const NO_PHASE = "No phase listed";
+  const trialPhases = (t) => { const p = prettyPhase(t.phase).split(/\s*[,/]\s*/).filter(Boolean); return p.length ? p : [NO_PHASE]; };
+  const NO_FILTER = { type: "", country: "", phase: "", status: "", age: "" };
+  // `e` is a study with the cancer types it is listed under: { t, types }.
+  function trialMatches(e, f) {
+    if (f.type && !e.types.includes(f.type)) return false;
+    if (f.country && !strings(e.t.countries).includes(f.country)) return false;
+    if (f.phase && !trialPhases(e.t).includes(f.phase)) return false;
+    if (f.status && e.t.status !== f.status) return false;
+    if (f.age === "") return true;
+    const [from, before] = ageRange(e.t.ages);
+    return from < f.age + 1 && before > f.age; // someone aged 12 can be anything from 12 to almost 13
+  }
+  const CT_STATUS = { Recruiting: "rec", "Not yet recruiting": "not", "Enrolling by invitation": "enr", "Active, not recruiting": "act" };
+  const CT_PHASE = { "Early Phase 1": "0", "Phase 1": "1", "Phase 2": "2", "Phase 3": "3", "Phase 4": "4" };
+  // ClinicalTrials.gov's own search with the reader's choices filled in; recruiting studies unless a status is chosen.
+  function filteredTrialsSearch(q, f) {
+    const agg = ["status:" + (CT_STATUS[f.status] || "rec"), CT_PHASE[f.phase] ? "phase:" + CT_PHASE[f.phase] : "", "studyType:int"].filter(Boolean);
+    const params = { cond: q, aggFilters: agg.join(",") };
+    if (f.country) Object.assign(params, { locStr: f.country, country: f.country });
+    if (f.age !== "") params.ageRange = f.age + "y_" + f.age + "y";
+    return "https://clinicaltrials.gov/search?" + new URLSearchParams(params);
+  }
+
+  // ---------------------------------------------------------------- saved items (this device only)
+  const SAVED_KEY = "beat-it-saved";
+  const ASKED_KEY = "beat-it-asked";
+  function readList(key) {
+    try { const v = JSON.parse(localStorage.getItem(key)); return Array.isArray(v) ? v : []; } catch (_) { return []; }
+  }
+  function writeList(key, list) {
+    try { localStorage.setItem(key, JSON.stringify(list)); return true; } catch (_) { return false; }
+  }
+  const savedItems = () => readList(SAVED_KEY).filter((x) => x && typeof x.id === "string" && typeof x.title === "string" && SAVED_KINDS[x.kind]);
+  const SAVED_KINDS = { type: "Cancer types", trial: "Clinical trials", paper: "Research papers" };
+  const saveable = new Map(); // what each Save button on the page stands for
+  const comparable = new Map();
+  function saveButton(item) {
+    saveable.set(item.id, item);
+    const on = savedItems().some((x) => x.id === item.id);
+    return el("button", { type: "button", class: "mini js-only", "data-action": "save", "data-id": item.id, "aria-pressed": on ? "true" : "false", "aria-label": "Save " + item.title },
+      icon("bookmark"), el("span", null, on ? "Saved" : "Save"));
+  }
+  function trialRecord(t) {
+    const copy = Object.assign({}, t);
+    delete copy.summary; // the list only needs the facts
+    return { id: "trial:" + trialKey(t), kind: "trial", title: t.title, url: t.url, trial: copy };
+  }
+  function toggleSaved(id) {
+    const list = savedItems();
+    const had = list.some((x) => x.id === id);
+    if (!had && !saveable.has(id)) return; // prerendered button, data not loaded yet
+    const next = had ? list.filter((x) => x.id !== id) : list.concat(saveable.get(id));
+    if (!writeList(SAVED_KEY, next)) { setStatus("This browser does not allow saving on this device.", true); return; }
+    syncSavedUI();
+    setStatus(had ? "Removed from your saved items." : "Saved on this device. See “Saved” on the home page.");
+  }
+  function syncSavedUI() {
+    const saved = new Set(savedItems().map((x) => x.id));
+    $$('button[data-action="save"]').forEach((b) => {
+      const on = saved.has(b.getAttribute("data-id"));
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      $("span", b).textContent = on ? "Saved" : "Save";
+    });
+    const box = state.ready && $("#saved-list");
+    if (box) {
+      const inside = box.contains(doc.activeElement);
+      box.replaceChildren(...savedContent());
+      if (inside) $("#saved-h").focus(); // the button that had focus is gone
+    }
+  }
+  function savedContent() {
+    const list = savedItems();
+    if (!list.length) return [el("p", { class: "empty" }, "Nothing saved yet. Use the Save buttons on cancer types, trials and papers.")];
+    return Object.keys(SAVED_KINDS).map((kind) => {
+      const items = list.filter((x) => x.kind === kind);
+      if (!items.length) return null;
+      return el("div", { class: "card" }, el("h3", null, SAVED_KINDS[kind]), el("ul", { class: "items" }, items.map((x) => {
+        if (kind === "trial") {
+          const current = state.trials.find((e) => "trial:" + trialKey(e.t) === x.id);
+          const li = trialItem(current ? current.t : Object.assign({}, x.trial, { title: x.title, url: x.url }));
+          if (!current) li.append(el("p", { class: "meta" }, "No longer in this site's weekly list. These details are from when you saved it, so check the link for its current status."));
+          return li;
+        }
+        saveable.set(x.id, x);
+        const type = kind === "type" && state.byId[x.id.slice(5)];
+        return el("li", null, type ? el("a", { class: "title", href: typeHref(type.id) }, type.name) : extLink(x.url, x.title, "title"),
+          el("div", { class: "row-tools" }, saveButton(x)));
+      })));
+    }).filter(Boolean);
+  }
+
+  // ---------------------------------------------------------------- compare two trials
+  function compareButton(t) {
+    const key = trialKey(t);
+    comparable.set(key, t);
+    return el("button", { type: "button", class: "mini js-only", "data-action": "compare", "data-id": key,
+      "aria-pressed": state.compare.some((x) => trialKey(x) === key) ? "true" : "false", "aria-label": "Compare " + t.title }, icon("grid"), el("span", null, "Compare"));
+  }
+  let compareBarObserver;
+  function syncCompareBarLayout(bar) {
+    const active = !bar.hidden;
+    doc.body.classList.toggle("compare-active", active);
+    doc.documentElement.classList.toggle("compare-active", active);
+    doc.documentElement.style.setProperty("--compare-bar-height", `${active ? bar.getBoundingClientRect().height : 0}px`);
+  }
+  function setCompare(list) {
+    state.compare = list;
+    const keys = list.map(trialKey);
+    $$('button[data-action="compare"]').forEach((b) => b.setAttribute("aria-pressed", keys.includes(b.getAttribute("data-id")) ? "true" : "false"));
+    let bar = $("#compare-bar");
+    if (!bar) {
+      bar = el("div", { id: "compare-bar", class: "compare-bar", role: "region", "aria-label": "Compare trials" },
+        el("span", { "aria-live": "polite" }),
+        el("button", { type: "button", class: "btn primary", "data-action": "compare-open" }, "Compare side by side"),
+        el("button", { type: "button", class: "btn", "data-action": "compare-clear" }, "Clear"));
+      doc.body.append(bar);
+      if (typeof ResizeObserver !== "undefined") {
+        compareBarObserver = new ResizeObserver(() => syncCompareBarLayout(bar));
+        compareBarObserver.observe(bar);
+      }
+    }
+    bar.hidden = !list.length;
+    $("span", bar).textContent = list.length === 1 ? "1 trial chosen. Choose one more to compare." : list.length ? "2 trials chosen." : "";
+    $('[data-action="compare-open"]', bar).hidden = list.length < 2;
+    syncCompareBarLayout(bar);
+  }
+  function toggleCompare(key) {
+    const t = comparable.get(key);
+    if (!t) return;
+    const rest = state.compare.filter((x) => trialKey(x) !== key);
+    setCompare(rest.length < state.compare.length ? rest : rest.slice(-1).concat(t)); // a third choice replaces the oldest
+  }
+  function openCompare() {
+    const [a, b] = state.compare;
+    if (!b) return;
+    const people = (t) => (Number.isInteger(t.enrollment) && t.enrollment > 0 ? t.enrollment.toLocaleString("en-US") + (t.enrollmentEstimated ? " planned" : " enrolled") : "");
+    const when = (d, estimated) => (d ? fmtDate(d) + (estimated ? " (estimated)" : "") : "");
+    const rows = [
+      ["Status", (t) => t.status], ["Phase", (t) => prettyPhase(t.phase)], ["Testing", (t) => strings(t.tests).join(", ")],
+      ["Eligible ages", (t) => (t.ages === "" ? "No age limit listed" : t.ages)], ["Eligible sex", (t) => (t.sex === "" ? "Any" : t.sex)], ["Countries", (t) => strings(t.countries).join(", ")],
+      ["Sites", (t) => (Number.isInteger(t.sites) && t.sites > 0 ? t.sites : "")], ["Sponsor", (t) => t.sponsor], ["Participants", people],
+      ["Start", (t) => when(t.start, t.startEstimated)], ["Primary completion", (t) => when(t.completion, t.completionEstimated)],
+      ["First posted", (t) => fmtDate(t.posted)], ["Last updated", (t) => fmtDate(t.updated)],
+    ];
+    const cell = (v) => el("td", { role: "cell" }, v || el("span", { class: "meta" }, "Not listed"));
+    const dialog = el("dialog", { id: "compare", class: "compare", "aria-labelledby": "compare-h" },
+      el("h2", { id: "compare-h", tabindex: "-1", autofocus: "" }, "Compare two trials"),
+      el("div", { class: "table-wrap", tabindex: "0", role: "region", "aria-labelledby": "compare-h" }, el("table", { class: "compare-table", role: "table" }, // roles stay when phones lay the rows out as a grid
+        el("thead", { role: "rowgroup" }, el("tr", { role: "row" }, el("td", { role: "cell" }), [a, b].map((t) => el("th", { scope: "col", role: "columnheader" }, extLink(t.url, t.title), el("span", { class: "meta" }, t.nctId))))),
+        el("tbody", { role: "rowgroup" }, rows.map(([label, get]) => el("tr", { role: "row" }, el("th", { scope: "row", role: "rowheader" }, label), cell(get(a)), cell(get(b))))))),
+      el("p", { class: "meta" }, "From ClinicalTrials.gov. The full eligibility rules are on each study's page; the study team decides who can join."),
+      el("button", { type: "button", class: "btn", "data-action": "compare-close" }, "Close"));
+    dialog.addEventListener("close", () => dialog.remove());
+    doc.body.append(dialog);
+    dialog.showModal();
   }
 
   // ---------------------------------------------------------------- search engine
@@ -371,7 +543,7 @@
       for (const a of state.approvals) {
         if (a.types[0] !== c.id) continue;
         addDoc({ kind: "Approval", title: a.drug, href: typeHref(c.id, "approvals"), types: a.types,
-          desc: [fmtDate(a.date), a.text].filter(Boolean).join(" · "),
+          desc: [fmtDate(a.date), regulator(a), a.text].filter(Boolean).join(" · "),
           text: [a.text, a.source, a.types.map((id) => typeNames(state.byId[id])), "approval approved fda new"].flat().join(" ") });
       }
       const u = state.updates.byType[c.id] || {};
@@ -515,6 +687,159 @@
         aside),
       ...content);
   }
+  // Every approval names the regulator and where its decision applies.
+  const REGULATORS = { FDA: "FDA (United States)", EMA: "EMA (European Union)", MHRA: "MHRA (United Kingdom)" };
+  const regulator = (a) => REGULATORS[a.source] || a.source || host(a.url);
+  // First EU authorisation of the medicines in an FDA approval.
+  function euStatus(a) {
+    const meds = state.ema.medicines || {};
+    const brands = [...String(a.drug).matchAll(/\(([^)]+)\)/g)].map((m) => m[1]);
+    if (!brands.length) brands.push(a.drug);
+    return el("p", { class: "meta eu" }, el("b", null, "EMA (European Union): "), brands.map((brand, i) => {
+      const m = Object.prototype.hasOwnProperty.call(meds, brand) ? meds[brand] : null;
+      const name = m && m.name ? m.name + " (" + brand + " in the US)" : brand;
+      const text = !m ? brand + " not checked"
+        : m.note ? name + " " + m.note
+        : m.date ? name + " first authorised " + fmtDate(m.date) + (m.conditional ? " (conditional at first)" : "")
+          : "no authorisation found for " + brand;
+      return [i ? "; " : "", m && m.url ? extLink(m.url, text) : text];
+    }));
+  }
+  const euNote = () => (state.ema.checked ? el("p", { class: "meta" }, "EU dates are when a medicine was first authorised in the EU for any use, looked up " + fmtDate(state.ema.checked) +
+    ". The uses allowed in the EU can differ from the FDA approval shown, and other countries, including the UK, decide separately.") : null);
+
+  // Hand-reviewed content older than this gets a warning. Compared with today's date, not the data's.
+  const REVIEW_MAX_DAYS = 180;
+  function reviewLine(c) {
+    const d = parseDate(c.reviewed);
+    const stale = !d || (Date.now() - d) / 864e5 > REVIEW_MAX_DAYS;
+    return el("div", { class: "review-line" + (stale ? " notice stale" : "") },
+      el("p", null, el("b", null, d ? "Last reviewed " + fmtDate(c.reviewed) + "." : "Review date unknown."), " ",
+        stale ? ["This page is overdue for review, so screening advice, medicines and approvals may have changed. Check ", extLink(c.nci, "the NCI overview"), " or ask your care team."]
+          : "FDA approvals after this date may not be listed yet."));
+  }
+  function reportHref(page, part, path) {
+    return REPO + "/issues/new?" + new URLSearchParams({ title: "Content error: " + page + (part ? " – " + part : ""),
+      body: "Page: " + new URL(path, SITE).href + "\nSection: " + (part || "whole page") + "\n\nWhat is wrong?\n\n\nA source for the correct information (link):\n\n\n" +
+        "This report is public. Please do not include personal or health details." });
+  }
+  const reportLink = (page, part, path) => el("p", { class: "report" }, el("a", { href: reportHref(page, part, path), target: "_blank", rel: "noopener noreferrer",
+    title: "Opens a public GitHub issue (needs a GitHub account)" }, icon("flag"), "Report an error", el("span", { class: "sr-only" }, " in " + part)));
+
+  // Definitions of the glossary terms used in a section's text.
+  function termsUsed(texts) {
+    const text = texts.filter(Boolean).join(" \n ");
+    const used = (state.guide.glossary || []).filter((g) => new RegExp("\\b(?:" + g.match + ")", "i").test(text));
+    return used.length ? el("details", { class: "terms" }, el("summary", null, "What do these terms mean?"), glossaryList(used)) : null;
+  }
+  const glossaryList = (terms) => el("dl", { class: "glossary" }, terms.map((g) => el("div", null, el("dt", null, g.term),
+    el("dd", null, g.text, " ", extLink(g.url, "Source: " + g.source, "src-link", true)))));
+
+  // Screening advice always says whose it is and where it applies.
+  function screeningCard(c) {
+    const info = (state.guide.screening || {})[c.id] || {};
+    const own = c.screeningSource || info.source;
+    return card("Screening & early detection", "scan", el("p", null, c.screening),
+      own ? el("p", { class: "meta" }, el("b", null, own.country || "United States"), " · ", extLink(own.url, "Source: " + own.name, "src-link", true))
+        : el("p", { class: "meta" }, "General information, not the advice of a named guideline body or country. Ask your doctor what is offered where you live."),
+      (info.elsewhere || []).length ? el("ul", { class: "list" }, info.elsewhere.map((x) => el("li", null, el("b", null, x.where + ": "), x.text, " ", extLink(x.url, "Source: " + x.source, "src-link", true)))) : null);
+  }
+  function stagingCard(c) {
+    const s = (state.guide.staging || {})[c.id];
+    return s ? card("Stages & grades", "chart", el("p", null, s.text), el("p", { class: "meta" }, extLink(s.url, "Source: " + s.source, "src-link", true))) : null;
+  }
+  // Works without JavaScript too: the boxes can be ticked and printed, they just aren't remembered.
+  function questionList(groups) {
+    const asked = readList(ASKED_KEY);
+    return el("div", { class: "two-col" }, groups.map((g) => card(g.title, "help", el("ul", { class: "checklist" }, g.items.map((x) => {
+      const box = el("input", { type: "checkbox", value: x.id, checked: asked.includes(x.id) });
+      return el("li", null, el("label", null, box, el("span", null, x.q)));
+    })))));
+  }
+
+  // Listens on the document so ticks on the prerendered list are remembered before the data has loaded.
+  function onTick(e) {
+    const box = e.target;
+    if (!box.matches(".checklist input")) return;
+    const rest = readList(ASKED_KEY).filter((id) => id !== box.value);
+    writeList(ASKED_KEY, box.checked ? rest.concat(box.value) : rest);
+  }
+  function onStorage(e) {
+    if (e.key === SAVED_KEY || e.key === null) syncSavedUI();
+  }
+
+  // Choices made in the prerendered filters while the data was loading.
+  function earlyChoice() {
+    const form = root.hasAttribute("data-ready") ? null : $(".trial-filter");
+    if (!form) return null;
+    const f = {};
+    for (const x of $$("select, input", form)) f[x.name] = x.value;
+    f.age = /^\d+(\.\d+)?$/.test(f.age) && Number(f.age) < 121 ? Math.floor(Number(f.age)) : "";
+    return Object.assign({}, NO_FILTER, f);
+  }
+
+  // Filters for saved studies, plus a ClinicalTrials.gov search with the same choices. Needs JavaScript; without it
+  // the full lists stay visible. `entries` are { t, types }; `query(f)` is the condition to search for.
+  function trialFilters({ entries, query, initial, withType, onChange }) {
+    const f = Object.assign({}, NO_FILTER, initial);
+    const uniq = (get) => [...new Set(entries.flatMap(get))].filter(Boolean).sort((a, b) => a.localeCompare(b));
+    const fields = [
+      withType ? ["type", "Cancer type", state.cancers.map((c) => [c.id, c.name])] : null,
+      ["country", "Country", uniq((e) => strings(e.t.countries)).map((x) => [x, x])],
+      ["phase", "Phase", uniq((e) => trialPhases(e.t)).map((x) => [x, x])],
+      ["status", "Status", uniq((e) => e.t.status).map((x) => [x, x])],
+    ].filter(Boolean);
+    const selects = fields.map(([key, label, options]) => {
+      if (key !== "type" && f[key] && !options.some(([value]) => value === f[key])) options.push([f[key], f[key]]);
+      const select = el("select", { name: key }, el("option", { value: "" }, "Any"), options.map(([value, text]) => el("option", { value, "data-label": text }, text)));
+      select.value = f[key];
+      if (select.selectedIndex < 0) { select.value = ""; f[key] = ""; }
+      select.addEventListener("change", () => { f[key] = select.value; apply(); });
+      return [key, select, el("label", { class: "field" }, el("span", null, label), select)];
+    });
+    const age = el("input", { type: "number", name: "age", min: "0", max: "120", step: "1", inputmode: "numeric", placeholder: "Any" });
+    age.value = f.age;
+    let badAge = false;
+    function readAge() {
+      const n = age.value === "" ? NaN : Math.floor(Number(age.value)); // 12 and a half counts as 12
+      f.age = n >= 0 && n <= 120 ? n : "";
+      badAge = f.age === "" && (age.value !== "" || age.validity.badInput);
+      if (badAge) age.setAttribute("aria-invalid", "true"); else age.removeAttribute("aria-invalid");
+    }
+    age.addEventListener("input", () => { readAge(); apply(); });
+    const reset = el("button", { type: "button", class: "btn" }, "Clear filters");
+    reset.addEventListener("click", () => {
+      Object.assign(f, NO_FILTER);
+      selects.forEach(([, select]) => { select.value = ""; });
+      age.value = "";
+      readAge();
+      apply();
+      selects[0][1].focus();
+    });
+    const result = el("p", { class: "filter-result", role: "status" });
+    const live = el("p", { class: "meta" });
+    function apply() {
+      const count = (g) => entries.filter((e) => trialMatches(e, g)).length;
+      for (const [key, select] of selects) {
+        for (const o of select.options) if (o.value) o.textContent = o.getAttribute("data-label") + " (" + count(Object.assign({}, f, { [key]: o.value })) + ")";
+      }
+      const on = Object.values(f).some((x) => x !== "");
+      const noPlace = f.country ? entries.filter((e) => !strings(e.t.countries).length && trialMatches(e, Object.assign({}, f, { country: "" }))).length : 0;
+      reset.hidden = !on && !badAge;
+      result.textContent = (badAge ? "Age not used: enter a number from 0 to 120. " : "") + (on ? count(f) + " of the " + plural(entries.length, "study", "studies") + " saved here " + (count(f) === 1 ? "matches" : "match") + "." +
+        (noPlace ? " " + noPlace + " more " + (noPlace === 1 ? "lists" : "list") + " no country yet." : "") : "");
+      const words = [f.country, f.phase in CT_PHASE ? f.phase : "", f.age === "" ? "" : "age " + f.age].filter(Boolean).join(", ");
+      live.replaceChildren(extLink(filteredTrialsSearch(query(f), f), "Search all " + (f.status && CT_STATUS[f.status] ? "“" + f.status + "”" : "recruiting") + " studies on ClinicalTrials.gov" + (words ? " (" + words + ")" : ""), "src-link", true));
+      onChange(f, on);
+    }
+    const node = el("div", { class: "trial-filter" },
+      el("div", { class: "filter-fields js-only", role: "group", "aria-label": "Filter studies" }, selects.map((x) => x[2]), el("label", { class: "field" }, el("span", null, "Age (years)"), age), reset),
+      result, el("div", { class: "js-only" }, live,
+        el("p", { class: "meta" }, "This narrows a list; it does not check whether you can join. The study team decides that from your medical details.")));
+    apply();
+    return node;
+  }
+
   function pendingNotice() {
     return state.updates.generatedAt ? null
       : el("p", { class: "notice" }, "Latest research, trials and news are fetched automatically every week. The first update has not run yet — use the PubMed and ClinicalTrials.gov links to search live.");
@@ -585,10 +910,19 @@
   }
   // A type's saved studies by group, each study only in the first group that lists it (new, recruiting, ongoing).
   function typeTrialGroups(u) {
+    const groups = TRIAL_GROUPS.map((g) => records(u[g.key]));
+    const latest = new Map();
+    groups.flat().forEach((t) => {
+      const key = trialKey(t);
+      if (!latest.has(key) || trialUpdated(t) > trialUpdated(latest.get(key))) latest.set(key, t);
+    });
+    // collectTrials() resolves duplicate snapshots across all cancer types for the home finder.
+    state.trials.forEach((e) => latest.set(trialKey(e.t), e.t));
     const seen = new Map();
-    return TRIAL_GROUPS.map((g) => {
-      const all = records(u[g.key]);
-      const items = all.filter((t) => !seen.has(trialKey(t)) && seen.set(trialKey(t), g));
+    return TRIAL_GROUPS.map((g, index) => {
+      const all = groups[index];
+      const items = all.filter((t) => !seen.has(trialKey(t)) && seen.set(trialKey(t), g))
+        .map((t) => latest.get(trialKey(t)));
       return { g, items, shownIn: all.length && !items.length ? seen.get(trialKey(all[0])) : null };
     });
   }
@@ -613,7 +947,8 @@
       el("time", { class: "approval-date", datetime: a.date }, fmtDate(a.date)),
       el("h3", null, a.drug),
       el("p", null, a.text),
-      el("div", { class: "row" }, a.types.map(typeTag), a.url ? extLink(a.url, a.source || host(a.url), "src-link", true) : null));
+      el("div", { class: "row" }, a.types.map(typeTag), a.url ? extLink(a.url, regulator(a), "src-link", true) : regulator(a)),
+      euStatus(a));
   }
 
   // A type's approvals, newest first. Not paged, so search results that link here always land on a visible item.
@@ -621,7 +956,7 @@
     return el("div", { class: "card reveal" }, el("ol", { class: "timeline" }, approvals.map((a) => el("li", null,
       el("time", { datetime: a.date }, fmtDate(a.date)),
       el("p", null, a.drug),
-      el("div", { class: "meta" }, a.text, " ", a.url ? extLink(a.url, a.source || host(a.url), "src-link", true) : null)))));
+      el("div", { class: "meta" }, a.text, " ", a.url ? extLink(a.url, regulator(a), "src-link", true) : regulator(a)), euStatus(a)))));
   }
   function feedLink(href, what) {
     return el("a", { class: "feed-link", href, type: "application/atom+xml", title: "Follow " + what + " in a feed reader (Atom)" }, icon("rss"), "RSS feed");
@@ -632,6 +967,7 @@
       el("button", { type: "button", class: "tool", "data-action": "share" }, icon("share"), el("span", null, "Share")),
       el("button", { type: "button", class: "tool", "data-action": "print" }, icon("print"), el("span", null, "Print")));
   }
+  const rowTools = (...buttons) => el("div", { class: "row-tools" }, buttons);
   function researchItem(r) {
     const pmc = pmcHref(r.pmc);
     return el("li", null, extLink(r.url, r.title, "title"),
@@ -639,7 +975,8 @@
         r.kind ? el("span", { class: "badge paper" }, r.kind) : null,
         r.journal ? el("span", null, r.journal) : null,
         r.date ? el("span", null, "· " + fmtDate(r.date)) : null,
-        pmc ? extLink(pmc, "Free full text", "src-link", true) : null));
+        pmc ? extLink(pmc, "Free full text", "src-link", true) : null),
+      rowTools(saveButton({ id: "paper:" + r.url, kind: "paper", title: r.title, url: r.url })));
   }
   function trialItem(t, opts) {
     const o = opts || {};
@@ -674,7 +1011,8 @@
       details.length ? el("div", { class: "meta trial-details" }, details) : null,
       facts.length ? el("div", { class: "meta trial-facts" }, facts) : null,
       t.summary ? el("details", { class: "trial-summary" }, el("summary", null, "About this study"), el("p", null, t.summary)) : null,
-      (o.types || []).length ? el("div", { class: "news-tags" }, o.types.map(typeTag)) : null);
+      (o.types || []).length ? el("div", { class: "news-tags" }, o.types.map(typeTag)) : null,
+      rowTools(saveButton(trialRecord(t)), compareButton(t)));
   }
   // Like pagedList, but builds items only when they are shown: the full lists would make the prerendered page heavy.
   function lazyList(container, lists, step, initial) {
@@ -708,6 +1046,16 @@
     const list = el("ul", { class: "items" });
     const paged = groups.length ? lazyList(list, lists, 6, groups[0].id) : null;
     const since = newSince();
+    const go = el("p", { class: "meta js-only" });
+    const finder = state.trials.length ? el("div", { class: "card reveal finder" }, el("h3", null, el("span", { class: "card-ico" }, icon("search")), "Find trials that may fit"),
+      trialFilters({ entries: state.trials, withType: true, initial: earlyChoice(), query: (f) => (f.type ? state.byId[f.type].query : ALL_CANCERS_QUERY), onChange(f, on) {
+        const c = state.byId[f.type];
+        go.replaceChildren(...(c ? [el("a", { href: typeHref(c.id, "trials"), onclick(e) {
+          if (!e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) state.trialChoice = Object.assign({}, f);
+        } },
+          "Show the matching studies on the " + c.name.charAt(0).toLowerCase() + c.name.slice(1) + " page")] : on ? ["Choose a cancer type to see the matching studies."] : []));
+      } }), go) : null;
+    if (finder) finder.classList.add("js-only");
     return section("trials", "flask", "Clinical trials", "New & ongoing research",
       "Studies testing new treatments, screening and prevention in people (interventional studies), from ClinicalTrials.gov." +
         (since ? " New studies were first posted since " + fmtDate(since) + "." : "") +
@@ -717,7 +1065,8 @@
         el("a", { class: "trial-total reveal", href: trialsGroupSearch(ALL_CANCERS_QUERY, g), target: "_blank", rel: "noopener noreferrer",
           title: "See them on ClinicalTrials.gov" },
         el("b", null, counts[g.id].toLocaleString("en-US")), el("span", null, g.label, icon("external"))))) : null,
-      groups.length ? [el("div", { class: "card reveal" }, list), paged.row]
+      finder,
+      groups.length ? [el("div", { class: "card reveal" }, list), paged.row, el("p", { class: "meta" }, feedLink(feedHref("", "trials"), "new and recruiting trials"))]
         : [pendingNotice(), el("p", { class: "empty" }, "No studies saved yet. ", extLink(trialsSearch(ALL_CANCERS_QUERY), "Search ClinicalTrials.gov"))]);
   }
   // Type page: one card per group, with the number of matching studies on ClinicalTrials.gov.
@@ -731,6 +1080,7 @@
         n != null ? [" ", el("span", { class: "count" }, n.toLocaleString("en-US"), el("span", { class: "sr-only" }, " on ClinicalTrials.gov"))] : null),
       el("p", { class: "meta trial-intro" }, trialIntro(g)),
       items.length ? el("ul", { class: "items" }, items.map((t) => trialItem(t, { group: g.id }))) : el("p", { class: "empty" }, empty),
+      items.length ? el("p", { class: "empty no-match", hidden: true }, "No studies in this list match your filters.") : null,
       el("p", { class: "meta" }, extLink(trialsGroupSearch(c.query, g),
         n ? (n > 1 ? "All " : "") + n.toLocaleString("en-US") + " " + noun(n, g.one, g.many) + " on ClinicalTrials.gov" : "Search ClinicalTrials.gov",
         "src-link", true)));
@@ -757,7 +1107,8 @@
         groups.map((g) => {
           const list = state.cancers.filter((c) => c.group === g);
           return [el("h3", { class: "group-title" }, g, el("span", { class: "count" }, list.length)), el("div", { class: "type-grid" }, list.map(typeCard))];
-        })),
+        }),
+        otherTypes()),
     ];
 
     if (recent.length) {
@@ -765,7 +1116,7 @@
       const paged = pagedList(grid, recent.map(approvalCard), 6, "data-none");
       parts.push(section("whats-new", "sparkles", "What's new", "Recent FDA approvals",
         "New medicines and new uses approved by the U.S. Food and Drug Administration, each linked to the official announcement.",
-        feedLink(feedHref(), "new FDA approvals"), grid, paged.row));
+        feedLink(feedHref(), "new FDA approvals"), euNote(), grid, paged.row));
     }
 
     parts.push(trialsSection());
@@ -781,6 +1132,21 @@
       opts.length > 2 ? filterBar("Filter news", opts, (f) => pagedNews.setFilter(f)) : null,
       news.length ? list : el("p", { class: "empty" }, "No news items yet."), pagedNews.row));
 
+    parts.push(el("section", { class: "section js-only", id: "saved", "aria-labelledby": "saved-h" },
+      el("div", { class: "section-head" }, el("div", null, el("span", { class: "kicker" }, icon("bookmark"), "Saved"), el("h2", { id: "saved-h", tabindex: "-1" }, "Your saved items"),
+        el("p", null, "Kept in this browser on this device only. Nothing is sent anywhere, and clearing your browser data removes them."))),
+      el("div", { id: "saved-list", class: "saved" }, savedContent())));
+
+    const support = state.guide.support || [];
+    if (support.length) {
+      parts.push(section("support", "heart", "Support", "Talk to someone", "Free cancer helplines run by national organisations. Beat It does not provide support itself." +
+        (state.guide.checked ? " Numbers and hours looked up " + fmtDate(state.guide.checked) + "; confirm them on the linked page." : ""), null,
+      el("div", { class: "sources" }, support.map((x) => el("div", { class: "source reveal" }, el("h3", null, x.country), el("p", null, extLink(x.url, x.name)),
+        x.phone ? el("p", { class: "phone" }, x.phone) : null, x.hours ? el("p", { class: "meta" }, x.hours) : null))),
+      (state.guide.formats || []).length ? [el("h3", { class: "group-title" }, "Other languages and formats"),
+        el("ul", { class: "list" }, state.guide.formats.map((x) => el("li", null, extLink(x.url, x.name), ": " + x.text)))] : null));
+    }
+
     const facts = (state.facts && state.facts.facts) || [];
     if (facts.length) {
       parts.push(section("facts", "chart", "By the numbers", state.facts.title || "Cancer worldwide", state.facts.intro || "", null,
@@ -792,6 +1158,11 @@
       el("div", { class: "faq-grid" }, state.faq.map((f) => el("details", { class: "faq reveal", id: "faq-" + slug(f.q) },
         el("summary", null, f.q), el("p", null, f.a), extLink(f.link, "Learn more at " + host(f.link), null, true))))));
 
+    const glossary = state.guide.glossary || [];
+    if (glossary.length) {
+      parts.push(section("glossary", "book", "Glossary", "What the words mean", "Terms used on this site, each linked to its source.", null, el("div", { class: "card reveal" }, glossaryList(glossary))));
+    }
+
     parts.push(section("sources", "shield", "Sources", "Where the information comes from",
       "Every item links back to its original source. Automated sections are refreshed every Monday by an open-source workflow.", null,
       el("div", { class: "sources" }, SOURCES.map(([name, url, text]) => el("div", { class: "source reveal" },
@@ -799,6 +1170,11 @@
       el("div", { class: "source reveal" }, el("h3", null, extLink(REPO, "Open source", null, false)),
         el("p", null, "News comes from public RSS feeds" + ((state.updates.sources || {}).news ? " (" + [].concat(state.updates.sources.news).join(", ") + ")" : "") + ".")))));
     v.replaceChildren(...parts.filter(Boolean));
+  }
+
+  function otherTypes() {
+    return el("p", { class: "notice other-types" }, "Can't find a cancer type here? This site covers " + state.cancers.length + ". See ",
+      extLink("https://www.cancer.gov/types", "NCI's A to Z list of cancer types"), ", which includes rare cancers, or ", el("a", { href: "./#support" }, "call a cancer helpline"), ".");
   }
 
   // ---------------------------------------------------------------- cancer type page
@@ -810,12 +1186,28 @@
     const trialCounts = u.trialTotals && typeof u.trialTotals === "object" ? u.trialTotals : {};
     const news = (state.updates.news || []).filter((n) => (n.types || []).includes(c.id));
     const approvals = (c.approvals || []).slice().sort(byDateDesc);
+    const questions = state.guide.questions || [];
+    const living = state.guide.living || [];
+    const listed = trialGroups.flatMap((x) => x.items).map((t) => ({ t, types: [c.id] }));
+    const choice = state.trialChoice && state.trialChoice.type === c.id ? Object.assign({}, state.trialChoice, { type: "" }) : earlyChoice();
+    state.trialChoice = null;
     const tabs = [["overview", "Overview", "activity"], ["medicines", "Medicines", "pill"],
       approvals.length ? ["approvals", "What's new", "sparkles"] : null,
-      ["research", "Research", "book"], ["trials", "Trials", "flask"], ["news", "News", "news"]].filter(Boolean);
+      ["research", "Research", "book"], ["trials", "Trials", "flask"],
+      questions.length ? ["ask", "Questions to ask", "help"] : null, living.length ? ["living", "Living with cancer", "heart"] : null, ["news", "News", "news"]].filter(Boolean);
     const sec = (id, title, ic, ...content) => el("section", { class: "type-section", id, "aria-labelledby": id + "-h" },
-      el("h2", { id: id + "-h" }, el("span", { class: "card-ico" }, icon(ic)), title), ...content);
+      el("h2", { id: id + "-h" }, el("span", { class: "card-ico" }, icon(ic)), title), ...content, reportLink(c.name, title, typeHref(c.id, id)));
     const quick = (n, word, many) => el("span", null, el("b", null, n), " " + noun(n, word, many));
+
+    const groupCards = trialGroups.map(({ g, items, shownIn }) => trialGroupCard(c, g, items, shownIn, trialCounts[g.id]));
+    function filterCards(f, on) {
+      trialGroups.forEach(({ items }, i) => {
+        if (!items.length) return;
+        const show = items.map((t) => trialMatches({ t, types: [c.id] }, f));
+        $$(".items > li", groupCards[i]).forEach((li, j) => { li.hidden = !show[j]; });
+        $(".no-match", groupCards[i]).hidden = !on || show.includes(true);
+      });
+    }
 
     v.replaceChildren(el("article", { class: "type-page", "data-accent": c.id },
       el("header", { class: "type-header reveal" },
@@ -828,11 +1220,13 @@
         el("div", { class: "type-title" }, el("span", { class: "type-badge" }, icon("ribbon")), el("h1", null, c.name)),
         el("p", { class: "type-summary" }, c.summary),
         c.aliases.length ? el("div", { class: "aka" }, el("span", { class: "aka-label" }, "Also searched as"), c.aliases.map((a) => el("span", null, a))) : null,
+        reviewLine(c),
         el("div", { class: "actions" },
           extLink(c.nci, "NCI overview", "btn primary", true),
           extLink(pubmedSearch(c.query), "Search PubMed", "btn", true),
           extLink(trialsSearch(c.query), "Find recruiting trials", "btn", true),
-          extLink(NCI_DRUGS, "NCI drug lists", "btn", true)),
+          extLink(NCI_DRUGS, "NCI drug lists", "btn", true),
+          saveButton({ id: "type:" + c.id, kind: "type", title: c.name, url: SITE + typeHref(c.id) })),
         el("div", { class: "quick-stats" },
           quick(c.medicines.length, "medicine group"),
           approvals.length ? quick(approvals.length, "recent approval") : null,
@@ -842,29 +1236,39 @@
       sec("overview", "Overview", "activity", el("div", { class: "two-col" },
         card("Common symptoms", "activity", bullets(c.symptoms)),
         card("Risk factors", "shield", bullets(c.riskFactors)),
-        card("Screening & early detection", "scan", el("p", null, c.screening),
-          c.screeningSource ? el("p", { class: "meta" }, extLink(c.screeningSource.url, "Source: " + c.screeningSource.name, "src-link", true)) : null),
-        card("Treatment options", "heart", bullets(c.treatments)))),
+        screeningCard(c),
+        card("Treatment options", "heart", bullets(c.treatments)),
+        stagingCard(c))),
       sec("medicines", "Medicines", "pill", el("div", { class: "card reveal" },
         el("div", { class: "table-wrap" }, el("table", { class: "meds" },
           el("thead", null, el("tr", null, el("th", { scope: "col" }, "Medicine"), el("th", { scope: "col" }, "How it is used"))),
           el("tbody", null, c.medicines.map((m) => el("tr", null,
             el("td", null, m.name, m.since && isRecent(m.since, 24) ? el("span", { class: "badge new", title: "New FDA approval: " + fmtDate(m.since) }, "New") : null),
             el("td", null, m.use)))))),
-        el("p", { class: "meta" }, "Examples of approved medicines, not a complete list or a recommendation. Eligibility depends on stage, biomarkers and prior treatment. ",
-          extLink(NCI_DRUGS, "See NCI's drug lists")))),
-      approvals.length ? sec("approvals", "What's new", "sparkles", timeline(approvals),
+        el("p", { class: "meta" }, "Examples of medicines approved in the United States (FDA), not a complete list or a recommendation. Other countries may differ. Eligibility depends on stage, biomarkers and prior treatment. ",
+          extLink(NCI_DRUGS, "See NCI's drug lists"))), termsUsed(c.medicines.map((m) => m.use))),
+      approvals.length ? sec("approvals", "What's new", "sparkles", euNote(), timeline(approvals), termsUsed(approvals.map((a) => a.text)),
         el("p", { class: "meta" }, feedLink(feedHref(c.id), "new FDA approvals for " + c.name.charAt(0).toLowerCase() + c.name.slice(1)))) : null,
       sec("research", "Latest research", "book", pendingNotice(), el("div", { class: "card reveal" }, research.length
         ? [el("ul", { class: "items" }, research.map(researchItem)),
-          el("p", { class: "meta" }, extLink(pubmedSearch(c.query), "More on PubMed", "src-link", true))]
+          el("p", { class: "meta" }, extLink(pubmedSearch(c.query), "More on PubMed", "src-link", true)), el("p", { class: "meta" }, feedLink(feedHref(c.id, "research"), "new research on " + c.name.charAt(0).toLowerCase() + c.name.slice(1)))]
         : el("p", { class: "empty" }, "No recent papers saved yet. ", extLink(pubmedSearch(c.query), "Search PubMed now")))),
-      sec("trials", "Clinical trials", "flask", el("div", { class: "trial-groups" },
-        trialGroups.map(({ g, items, shownIn }) => trialGroupCard(c, g, items, shownIn, trialCounts[g.id])))),
+      sec("trials", "Clinical trials", "flask", trialFilters({ entries: listed, query: () => c.query, initial: choice, onChange: filterCards }),
+        el("div", { class: "trial-groups" }, groupCards),
+        listed.length ? el("p", { class: "meta" }, feedLink(feedHref(c.id, "trials"), "new and recruiting trials for " + c.name.charAt(0).toLowerCase() + c.name.slice(1))) : null),
+      questions.length ? sec("ask", "Questions to ask", "help",
+        el("p", null, "Tick the ones you want to ask and take the list to your appointment. Ticks stay on this device."),
+        questionList(questions),
+        el("p", { class: "meta" }, "Our wording, based on the topics in ", extLink(state.guide.questionsSource.url, state.guide.questionsSource.name), "."),
+        el("p", { class: "js-only" }, el("button", { type: "button", class: "btn", "data-action": "print-questions" }, icon("print"), "Print checklist"))) : null,
+      living.length ? sec("living", "Living with cancer", "heart", el("div", { class: "two-col" },
+        living.map((x) => card(x.title, x.icon, el("p", null, x.text), el("p", { class: "meta" }, extLink(x.url, "Source: " + x.source, "src-link", true))))),
+        el("p", null, "This is general information for any cancer type. To talk to someone, see ", el("a", { href: "./#support" }, "cancer helplines by country"), ".")) : null,
       sec("news", "News", "news", news.length ? el("div", { class: "news-list" }, news.map(newsItem))
         : el("div", { class: "card" }, el("p", { class: "empty" }, "No recent news tagged for this cancer type. ", el("a", { href: "./#news" }, "See all cancer news")))),
       el("p", { class: "reviewed" },
         c.reviewed ? "Medicines and approvals last updated from official sources (FDA, NCI) on " + fmtDate(c.reviewed) + ". " : "",
+        state.guide.checked ? "Staging, support and non-US screening information looked up " + fmtDate(state.guide.checked) + ". " : "",
         state.updates.generatedAt ? "Research, trials and news refreshed " + fmtDate(state.updates.generatedAt) + "." : "")));
   }
 
@@ -916,7 +1320,7 @@
       v.replaceChildren(head, el("div", { class: "empty-state" },
         el("h2", null, "Try another search"),
         el("p", { class: "meta" }, "Check the spelling, use a broader term, or try one of these:"),
-        el("div", { class: "filters" }, POPULAR.map((p) => el("a", { class: "filter", href: searchHref(p) }, p)))));
+        el("div", { class: "filters" }, POPULAR.map((p) => el("a", { class: "filter", href: searchHref(p) }, p))), otherTypes()));
       return;
     }
     const counts = {};
@@ -986,6 +1390,9 @@
       publisher: { "@id": SITE + "#org" } };
     const org = { "@type": "Organization", "@id": SITE + "#org", name: SITE_NAME, url: SITE, logo: SITE + "assets/icon-512.png", sameAs: [REPO] };
     const modified = state.updates.generatedAt || undefined;
+    const typeRoute = r.name === "type" ? state.byId[r.id] : null;
+    $("#report-link").href = reportHref(typeRoute ? typeRoute.name : r.name === "home" ? "Home page" : "Site", "",
+      typeRoute ? typeHref(typeRoute.id) : location.pathname + location.search);
     if (r.name === "home") {
       ld = [website, org,
         { "@type": "MedicalWebPage", "@id": SITE + "#webpage", url: SITE, name: title, description: desc, inLanguage: "en",
@@ -1316,18 +1723,27 @@
   function onToolClick(e) {
     const b = e.target.closest("button[data-action]");
     if (!b) return;
-    if (b.getAttribute("data-action") === "share") sharePage(b);
-    else if (b.getAttribute("data-action") === "print") window.print();
+    const action = b.getAttribute("data-action");
+    const id = b.getAttribute("data-id");
+    if (action === "share") sharePage(b);
+    else if (action === "print") window.print();
+    else if (action === "print-questions") { root.setAttribute("data-print", "ask"); window.print(); }
+    else if (action === "save") toggleSaved(id);
+    else if (action === "compare") toggleCompare(id);
+    else if (action === "compare-open") openCompare();
+    else if (action === "compare-clear") setCompare([]);
+    else if (action === "compare-close") $("#compare").close();
   }
   // Paper can't expand "About this study", so trial summaries are opened while printing.
   let openedForPrint = [];
   function openSummariesForPrint() {
-    openedForPrint = $$("details.trial-summary:not([open])");
+    openedForPrint = $$("details.trial-summary:not([open]), details.terms:not([open])");
     openedForPrint.forEach((d) => { d.open = true; });
   }
   function closeSummariesAfterPrint() {
     openedForPrint.forEach((d) => { d.open = false; });
     openedForPrint = [];
+    root.removeAttribute("data-print");
   }
 
   // ---------------------------------------------------------------- init
@@ -1345,6 +1761,8 @@
     if (narrow) { fitPlaceholder(); narrow.addEventListener("change", fitPlaceholder); }
     doc.addEventListener("click", onLinkClick);
     doc.addEventListener("click", onToolClick);
+    doc.addEventListener("change", onTick);
+    window.addEventListener("storage", onStorage);
     window.addEventListener("beforeprint", openSummariesForPrint);
     window.addEventListener("afterprint", closeSummariesAfterPrint);
     $("#search-form").addEventListener("submit", (e) => {
@@ -1428,12 +1846,15 @@
       $("#view").append(el("div", { class: "skeleton", "aria-hidden": "true" }, [1, 2, 3, 4, 5, 6].map(() => el("div"))));
     }
     try {
-      const [cancers, faq, updates, facts] = await Promise.all([
+      const [cancers, faq, updates, facts, guide, ema] = await Promise.all([
         loadJSON("data/cancers.json"), loadJSON("data/faq.json"),
-        loadJSON("data/updates.json").catch(() => null), loadJSON("data/facts.json").catch(() => null)]);
+        loadJSON("data/updates.json").catch(() => null), loadJSON("data/facts.json").catch(() => null),
+        loadJSON("data/guide.json").catch(() => null), loadJSON("data/ema.json").catch(() => null)]);
       state.cancers = cancers;
       state.faq = faq;
       state.facts = facts;
+      state.guide = guide || {};
+      state.ema = ema || {};
       state.updates = Object.assign({ byType: {}, news: [] }, updates || {});
       state.updates.byType = state.updates.byType || {};
       state.byId = Object.assign(Object.create(null), Object.fromEntries(cancers.map((c) => [c.id, c])));
